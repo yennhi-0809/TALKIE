@@ -1,98 +1,26 @@
 /**
  * js/api.js
- * Quản lý Gemini API Key (localStorage), tự động nhận diện endpoint
- * (mọi khóa "AQ." và "AIza" đều gọi Google AI Studio), gọi gemini-3.5-flash-lite,
- * parse JSON an toàn và thông báo lỗi tiếng Việt rõ ràng.
+ * Gửi yêu cầu hội thoại trực tiếp qua Cloudflare Worker Proxy (PROXY_URL),
+ * lọc bỏ phần thought, cắt sạch chuỗi JSON an toàn và hiển thị thông báo lỗi tiếng Việt rõ ràng.
  */
 (function (window) {
   "use strict";
 
-  const STORAGE_KEY = "reflex_bot_gemini_api_key";
   const REQUEST_TIMEOUT_MS = 28000;
-
   const MODEL_NAME = "gemini-3.5-flash-lite";
   const PROXY_URL = "https://talkie.nguyenhaiyennhi20082009.workers.dev";
-  const AI_STUDIO_BASE =
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
 
-  function getSavedApiKey() {
-    try {
-      return (localStorage.getItem(STORAGE_KEY) || "").trim();
-    } catch (e) {
-      return "";
-    }
-  }
+  const MSG_NETWORK_ERROR =
+    "Talkie chưa kết nối được. Bạn kiểm tra lại mạng rồi thử lại nhé.";
+  const MSG_RATE_LIMIT =
+    "Talkie đang hơi bận một chút vì có nhiều bạn luyện nói. Bạn chờ khoảng 1 phút rồi bấm Thử lại nhé.";
+  const MSG_GENERAL_ERROR =
+    "Talkie đang gặp trục trặc nhỏ. Bạn bấm Thử lại giúp mình nhé.";
 
-  function saveApiKey(rawKey) {
-    const cleaned = (rawKey || "").trim();
-    try {
-      if (cleaned) {
-        localStorage.setItem(STORAGE_KEY, cleaned);
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function clearApiKey() {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {
-      // Bỏ qua lỗi chế độ ẩn danh chặn storage
-    }
-  }
-
-  /**
-   * Nhận diện loại khóa API và trả về endpoint tương ứng:
-   * - Trống ("") -> Dùng Cloudflare Worker Proxy mặc định (PROXY_URL)
-   * - "AQ."      -> Gọi trực tiếp Google AI Studio
-   * - "AIza"     -> Gọi trực tiếp Google AI Studio
-   */
-  function detectKeyType(rawKey) {
-    const key = (rawKey || "").trim();
-    if (!key) {
-      return {
-        valid: true,
-        type: "proxy",
-        label: "Máy chủ mặc định (Talkie Proxy)",
-        endpoint: PROXY_URL,
-        error: ""
-      };
-    }
-
-    const encodedKey = encodeURIComponent(key);
-
-    if (key.startsWith("AQ.")) {
-      return {
-        valid: true,
-        type: "aistudio",
-        label: "Google AI Studio (AQ.*)",
-        endpoint: `${AI_STUDIO_BASE}?key=${encodedKey}`,
-        error: ""
-      };
-    }
-
-    if (key.startsWith("AIza")) {
-      return {
-        valid: true,
-        type: "aistudio",
-        label: "Google AI Studio (AIza*)",
-        endpoint: `${AI_STUDIO_BASE}?key=${encodedKey}`,
-        error: ""
-      };
-    }
-
-    return {
-      valid: false,
-      type: "unknown",
-      label: "Định dạng khóa chưa đúng",
-      endpoint: "",
-      error:
-        'Khóa API không đúng định dạng hỗ trợ. Vui lòng dùng khóa bắt đầu bằng "AIza..." hoặc "AQ...." (Google AI Studio).'
-    };
+  function createFriendlyError(message) {
+    const err = new Error(message);
+    err.isUserFriendly = true;
+    return err;
   }
 
   /**
@@ -101,26 +29,22 @@
    */
   function parseGeminiJson(rawText) {
     if (typeof rawText !== "string" || !rawText.trim()) {
-      console.error("[ReflexAPI] Raw text rỗng hoặc không phải chuỗi:", rawText);
-      throw new Error("AI trả về dữ liệu trống. Bạn hãy bấm Thử lại nhé!");
+      console.error("[Talkie] Raw text rỗng hoặc không phải chuỗi:", rawText);
+      throw createFriendlyError(MSG_GENERAL_ERROR);
     }
 
     let cleaned = rawText.trim();
 
-    // Lọc bỏ hàng rào markdown ```json ... ``` hoặc ``` ... ```
     cleaned = cleaned
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/\s*```$/i, "")
       .trim();
 
-    // Cắt sạch phần chữ thừa trước "{" đầu tiên và sau "}" cuối cùng trước khi JSON.parse()
     const firstBrace = cleaned.indexOf("{");
     const lastBrace = cleaned.lastIndexOf("}");
     if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-      console.error("[ReflexAPI] Không tìm thấy khối JSON {...}. Raw text:", rawText);
-      throw new Error(
-        "Phản hồi từ AI không đúng cấu trúc JSON yêu cầu. Bạn vui lòng bấm Thử lại nhé!"
-      );
+      console.error("[Talkie] Không tìm thấy khối JSON {...}. Raw text:", rawText);
+      throw createFriendlyError(MSG_GENERAL_ERROR);
     }
 
     const jsonSlice = cleaned.slice(firstBrace, lastBrace + 1);
@@ -129,20 +53,19 @@
     try {
       parsed = JSON.parse(jsonSlice);
     } catch (parseErr) {
-      console.error("[ReflexAPI] Lỗi JSON.parse(). Nguyên văn raw text:", rawText, parseErr);
-      throw new Error(
-        "Không thể đọc dữ liệu JSON từ phản hồi của AI. Bạn vui lòng bấm Thử lại nhé!"
-      );
+      console.error("[Talkie] Lỗi JSON.parse(). Nguyên văn raw text:", rawText, parseErr);
+      throw createFriendlyError(MSG_GENERAL_ERROR);
     }
 
     if (!parsed || typeof parsed !== "object") {
-      console.error("[ReflexAPI] Dữ liệu parse không phải object. Raw text:", rawText);
-      throw new Error("Dữ liệu phản hồi từ AI không hợp lệ. Vui lòng thử lại!");
+      console.error("[Talkie] Dữ liệu parse không phải object. Raw text:", rawText);
+      throw createFriendlyError(MSG_GENERAL_ERROR);
     }
 
     const reply = typeof parsed.reply === "string" ? parsed.reply.trim() : "";
     if (!reply) {
-      throw new Error("AI chưa tạo được câu trả lời tiếng Anh. Bạn hãy bấm Thử lại nhé!");
+      console.error("[Talkie] Thiếu trường reply trong phản hồi:", parsed);
+      throw createFriendlyError(MSG_GENERAL_ERROR);
     }
 
     const translation =
@@ -158,7 +81,6 @@
         .slice(0, 2);
     }
 
-    // Đảm bảo luôn có 2 gợi ý an toàn nếu model trả thiếu
     if (hints.length === 0) {
       hints = [
         "That sounds interesting! Can you tell me more?",
@@ -177,7 +99,7 @@
   }
 
   /**
-   * Trích xuất nguyên văn thông báo lỗi từ phản hồi của Google (hỗ trợ cả object và array).
+   * Trích xuất nguyên văn thông báo lỗi từ phản hồi của máy chủ (hỗ trợ cả object và array).
    */
   function extractGoogleErrorDetail(errorPayload, rawTextFallback) {
     if (Array.isArray(errorPayload) && errorPayload.length > 0) {
@@ -199,76 +121,34 @@
   }
 
   /**
-   * Chuyển mã lỗi HTTP / ngoại lệ mạng thành thông báo tiếng Việt thân thiện,
-   * kèm nguyên văn error.message từ Google để dễ chẩn đoán.
+   * Ghi log chi tiết lỗi gốc vào console.error để kiểm tra qua DevTools (F12)
+   * và trả về câu thông báo tiếng Việt thân thiện cho người dùng cuối.
    */
   function buildVietnameseErrorMessage(status, errorPayload, networkErr, rawTextFallback) {
+    const detail = extractGoogleErrorDetail(errorPayload, rawTextFallback);
+    console.error("[Talkie] Lỗi kết nối hệ thống:", {
+      status,
+      detail,
+      errorPayload,
+      networkErr
+    });
+
     if (networkErr) {
       if (networkErr.name === "AbortError") {
-        return "Kết nối tới Gemini mất quá nhiều thời gian (quá 28 giây). Bạn hãy kiểm tra mạng và thử lại nhé!";
+        return MSG_GENERAL_ERROR;
       }
-      return "Không thể kết nối tới máy chủ Gemini. Vui lòng kiểm tra kết nối Internet của bạn và thử lại.";
-    }
-
-    const detail = extractGoogleErrorDetail(errorPayload, rawTextFallback);
-    const detailSuffix = detail ? ` | Nguyên văn từ Google: ${detail}` : "";
-    const lowerDetail = detail.toLowerCase();
-
-    if (
-      status === 400 &&
-      (lowerDetail.includes("api key") ||
-        lowerDetail.includes("api_key_invalid") ||
-        lowerDetail.includes("key not valid"))
-    ) {
-      return (
-        "Khóa Gemini API không hợp lệ hoặc bị sai ký tự. Bạn hãy kiểm tra lại trong phần Cài đặt (⚙️) nhé!" +
-        detailSuffix
-      );
-    }
-
-    if (status === 400) {
-      return (
-        "Yêu cầu gửi tới Gemini chưa hợp lệ (Lỗi 400)." +
-        (detail ? ` Nguyên văn từ Google: ${detail}` : " Vui lòng kiểm tra lại API Key.")
-      );
-    }
-
-    if (status === 401 || status === 403) {
-      return (
-        `Khóa API bị từ chối quyền truy cập (Lỗi ${status}). Vui lòng kiểm tra xem khóa còn hiệu lực và đã được cấp quyền chưa nhé!` +
-        detailSuffix
-      );
-    }
-
-    if (status === 404) {
-      return (
-        `Không tìm thấy mô hình ${MODEL_NAME} trên đường dẫn này (Lỗi 404). Vui lòng kiểm tra lại API Key của bạn.` +
-        detailSuffix
-      );
+      return MSG_NETWORK_ERROR;
     }
 
     if (status === 429) {
-      return (
-        "Khóa API đang vượt quá giới hạn lượt gọi hoặc hết hạn mức miễn phí (Lỗi 429). Bạn đợi khoảng 20–30 giây rồi thử lại nhé!" +
-        detailSuffix
-      );
+      return MSG_RATE_LIMIT;
     }
 
-    if (status >= 500) {
-      return (
-        `Máy chủ Gemini đang bận tạm thời (Lỗi ${status}). Bạn đợi vài giây rồi bấm Thử lại nhé!` +
-        detailSuffix
-      );
-    }
-
-    return (
-      `Gọi Gemini API không thành công (Mã lỗi ${status || "không xác định"}).` +
-      detailSuffix
-    );
+    return MSG_GENERAL_ERROR;
   }
 
   /**
-   * Xây dựng System Instruction đóng vai gia sư phản xạ cho học sinh cấp 2 Việt Nam.
+   * Xây dựng System Instruction đóng vai gia sư phản xạ Talkie cho học sinh cấp 2 Việt Nam.
    */
   function buildSystemInstruction(levelInfo, topicInfo) {
     const levelGuide =
@@ -315,18 +195,20 @@ Chỉ trả về duy nhất một đối tượng JSON hợp lệ (không thêm 
   function extractCandidateText(responseData) {
     const candidates = responseData && responseData.candidates;
     if (!Array.isArray(candidates) || candidates.length === 0) {
+      console.error("[Talkie] Phản hồi không có candidates:", responseData);
       if (responseData && responseData.promptFeedback && responseData.promptFeedback.blockReason) {
-        throw new Error(
-          "Tin nhắn bị chặn bởi bộ lọc an toàn nội dung. Bạn hãy thử diễn đạt lại bằng câu tiếng Anh phù hợp nhé!"
+        throw createFriendlyError(
+          "Talkie chưa thể trả lời câu này. Bạn hãy thử diễn đạt lại bằng câu tiếng Anh khác nhé!"
         );
       }
-      throw new Error("Gemini không trả về phương án phản hồi nào. Vui lòng bấm Thử lại!");
+      throw createFriendlyError(MSG_GENERAL_ERROR);
     }
 
     const first = candidates[0];
     if (first.finishReason === "SAFETY") {
-      throw new Error(
-        "Phản hồi bị tạm dừng do bộ lọc an toàn dành cho học sinh. Bạn hãy thử câu nói khác nhé!"
+      console.error("[Talkie] Phản hồi bị dừng bởi bộ lọc an toàn:", first);
+      throw createFriendlyError(
+        "Talkie chưa thể trả lời câu này. Bạn hãy thử diễn đạt lại bằng câu tiếng Anh khác nhé!"
       );
     }
 
@@ -336,7 +218,6 @@ Chỉ trả về duy nhất một đối tượng JSON hợp lệ (không thêm 
       .map((p) => String(p.text));
 
     if (textParts.length === 0) {
-      // Dự phòng nếu API không gắn cờ thought
       const fallbackParts = parts
         .filter((p) => p && p.text)
         .map((p) => String(p.text));
@@ -347,79 +228,9 @@ Chỉ trả về duy nhất một đối tượng JSON hợp lệ (không thêm 
   }
 
   /**
-   * Gọi trực tiếp 1 endpoint cụ thể và trả về { ok, status, data, rawText }.
-   */
-  async function executeGeminiRequest(endpoint, payload, timeoutMs, extraHeaders) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-    let response;
-    try {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: Object.assign({ "Content-Type": "application/json" }, extraHeaders || {}),
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-    } catch (networkErr) {
-      clearTimeout(timeoutId);
-      throw new Error(buildVietnameseErrorMessage(0, null, networkErr, ""));
-    }
-
-    clearTimeout(timeoutId);
-
-    let rawText = "";
-    let data = null;
-    try {
-      rawText = await response.text();
-      data = rawText ? JSON.parse(rawText) : null;
-    } catch (jsonErr) {
-      if (!response.ok) {
-        return { ok: false, status: response.status, data: null, rawText };
-      }
-      throw new Error("Không đọc được dữ liệu phản hồi từ máy chủ Gemini. Vui lòng thử lại!");
-    }
-
-    return { ok: response.ok, status: response.status, data, rawText };
-  }
-
-  /**
-   * Gọi Gemini qua Google AI Studio (generativelanguage.googleapis.com).
-   * Với khóa "AQ.", nếu gửi qua ?key= bị từ chối thì thử lại qua header x-goog-api-key.
-   */
-  async function requestWithFallback(rawKey, payload, timeoutMs) {
-    const keyInfo = detectKeyType(rawKey);
-    if (!keyInfo.valid) {
-      throw new Error(keyInfo.error);
-    }
-
-    const primary = await executeGeminiRequest(keyInfo.endpoint, payload, timeoutMs);
-    if (primary.ok) {
-      return { data: primary.data, keyInfo };
-    }
-
-    // Một số khóa AQ. cần gửi qua header x-goog-api-key thay vì tham số ?key=
-    const trimmedKey = (rawKey || "").trim();
-    if (trimmedKey.startsWith("AQ.") && [400, 401, 403].includes(primary.status)) {
-      const headerAttempt = await executeGeminiRequest(AI_STUDIO_BASE, payload, timeoutMs, {
-        "x-goog-api-key": trimmedKey
-      });
-      if (headerAttempt.ok) {
-        return { data: headerAttempt.data, keyInfo };
-      }
-    }
-
-    throw new Error(
-      buildVietnameseErrorMessage(primary.status, primary.data, null, primary.rawText)
-    );
-  }
-
-  /**
-   * Chuẩn hóa mảng contents trước khi gửi lên Gemini / Vertex AI:
-   * - Lọc bỏ các phần tử rỗng hoặc không có text hợp lệ.
-   * - Luôn bắt đầu bằng role "user".
-   * - Gộp các lượt trùng role liền kề để đảm bảo xen kẽ chặt chẽ (user -> model -> user).
-   * - Đảm bảo mỗi parts đều có { text } không rỗng.
+   * Chuẩn hóa mảng contents trước khi gửi lên máy chủ:
+   * - Luôn bắt đầu bằng role "user", xen kẽ chặt chẽ (user -> model -> user).
+   * - Mỗi parts đều có { text } không rỗng.
    */
   function normalizeContents(rawContents) {
     if (!Array.isArray(rawContents) || rawContents.length === 0) {
@@ -437,8 +248,6 @@ Chỉ trả về duy nhất một đối tượng JSON hợp lệ (không thêm 
         .map((p) => ({ text: p.text.trim() }));
 
       if (validParts.length === 0) continue;
-
-      // Bỏ qua nếu tin đầu tiên là "model" để mảng luôn bắt đầu bằng "user"
       if (cleaned.length === 0 && role !== "user") continue;
 
       const prev = cleaned[cleaned.length - 1];
@@ -461,9 +270,9 @@ Chỉ trả về duy nhất một đối tượng JSON hợp lệ (không thêm 
   }
 
   /**
-   * Gửi một lượt hội thoại kèm toàn bộ lịch sử lên Gemini.
+   * Gửi POST trực tiếp tới Cloudflare Worker Proxy (PROXY_URL) với header duy nhất Content-Type: application/json.
    */
-  async function sendChatTurn({ apiKey, systemInstruction, contents }) {
+  async function sendChatTurn({ systemInstruction, contents }) {
     const normalizedContents = normalizeContents(contents);
     const payload = {
       contents: normalizedContents,
@@ -480,56 +289,52 @@ Chỉ trả về duy nhất một đối tượng JSON hợp lệ (không thêm 
       };
     }
 
-    const { data } = await requestWithFallback(apiKey, payload, REQUEST_TIMEOUT_MS);
-    const rawText = extractCandidateText(data);
-    return parseGeminiJson(rawText);
-  }
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  /**
-   * Kiểm tra nhanh kết nối API Key từ popup Cài đặt.
-   */
-  async function testApiConnection(rawKey) {
-    const testPayload = {
-      contents: normalizeContents([
-        {
-          role: "user",
-          parts: [
-            {
-              text: 'Return valid JSON only: {"status":"ok","greeting":"Hello!"}'
-            }
-          ]
-        }
-      ]),
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.1,
-        maxOutputTokens: 2048
-      }
-    };
-
-    const { data, keyInfo } = await requestWithFallback(rawKey, testPayload, 15000);
-    const candidateText = extractCandidateText(data);
-    if (!candidateText) {
-      throw new Error("Kết nối được nhưng mô hình không trả về nội dung. Vui lòng thử lại!");
+    let response;
+    try {
+      response = await fetch(PROXY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    } catch (networkErr) {
+      clearTimeout(timeoutId);
+      throw createFriendlyError(buildVietnameseErrorMessage(0, null, networkErr, ""));
     }
 
-    return {
-      ok: true,
-      keyInfo
-    };
+    clearTimeout(timeoutId);
+
+    let rawText = "";
+    let data = null;
+    try {
+      rawText = await response.text();
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch (jsonErr) {
+      console.error("[Talkie] Lỗi đọc phản hồi JSON từ máy chủ:", { status: response.status, rawText, jsonErr });
+      if (!response.ok) {
+        throw createFriendlyError(buildVietnameseErrorMessage(response.status, null, null, rawText));
+      }
+      throw createFriendlyError(MSG_GENERAL_ERROR);
+    }
+
+    if (!response.ok) {
+      throw createFriendlyError(buildVietnameseErrorMessage(response.status, data, null, rawText));
+    }
+
+    const candidateText = extractCandidateText(data);
+    return parseGeminiJson(candidateText);
   }
 
   window.ReflexAPI = {
-    STORAGE_KEY,
     MODEL_NAME,
     PROXY_URL,
-    getSavedApiKey,
-    saveApiKey,
-    clearApiKey,
-    detectKeyType,
     parseGeminiJson,
     buildSystemInstruction,
-    sendChatTurn,
-    testApiConnection
+    sendChatTurn
   };
 })(window);

@@ -95,7 +95,6 @@
     autoReadEnabled: true,
     botMsgSeq: 0,
     pendingRetryFn: null,
-    pendingStartAfterKeySave: false,
     autoSummaryOpenedForSession: false
   };
 
@@ -103,10 +102,6 @@
   const els = {};
 
   function cacheElements() {
-    els.apiStatusPill = document.getElementById("api-status-pill");
-    els.apiStatusText = document.getElementById("api-status-text");
-    els.openSettingsBtn = document.getElementById("open-settings-btn");
-
     // Màn hình Khởi đầu
     els.setupScreen = document.getElementById("setup-screen");
     els.levelGrid = document.getElementById("level-grid");
@@ -142,17 +137,6 @@
     els.micBtn = document.getElementById("mic-btn");
     els.studentInput = document.getElementById("student-input");
     els.sendBtn = document.getElementById("send-btn");
-
-    // Modal Cài đặt API Key
-    els.settingsModal = document.getElementById("settings-modal");
-    els.closeSettingsBtn = document.getElementById("close-settings-btn");
-    els.apiKeyInput = document.getElementById("api-key-input");
-    els.toggleKeyVisibilityBtn = document.getElementById("toggle-key-visibility-btn");
-    els.detectedKeyBadge = document.getElementById("detected-key-badge");
-    els.connectionTestResult = document.getElementById("connection-test-result");
-    els.clearKeyBtn = document.getElementById("clear-key-btn");
-    els.testConnectionBtn = document.getElementById("test-connection-btn");
-    els.saveKeyBtn = document.getElementById("save-key-btn");
 
     // Modal Tổng kết
     els.summaryModal = document.getElementById("summary-modal");
@@ -242,144 +226,6 @@
       card.classList.toggle("is-selected", active);
       card.setAttribute("aria-checked", active ? "true" : "false");
     });
-  }
-
-  // ==================== QUẢN LÝ CÀI ĐẶT API KEY ====================
-
-  function refreshTopbarApiStatus() {
-    const savedKey = window.ReflexAPI.getSavedApiKey();
-    const info = window.ReflexAPI.detectKeyType(savedKey);
-
-    if (info.valid) {
-      els.apiStatusPill.classList.remove("is-missing");
-      els.apiStatusPill.classList.add("is-ready");
-      els.apiStatusText.textContent =
-        info.type === "proxy" ? "Sẵn sàng (Mặc định)" : "Đã lưu: AI Studio";
-    } else {
-      els.apiStatusPill.classList.remove("is-ready");
-      els.apiStatusPill.classList.add("is-missing");
-      els.apiStatusText.textContent = "Khóa API chưa hợp lệ";
-    }
-  }
-
-  function updateDetectedKeyBadge(rawKey) {
-    const info = window.ReflexAPI.detectKeyType(rawKey);
-    els.detectedKeyBadge.className = "detected-badge";
-
-    if (info.type === "proxy") {
-      els.detectedKeyBadge.classList.add("is-valid");
-      els.detectedKeyBadge.textContent = "Mặc định (Talkie Proxy — không cần khóa)";
-    } else if (info.valid) {
-      els.detectedKeyBadge.classList.add("is-valid");
-      els.detectedKeyBadge.textContent = info.label;
-    } else {
-      els.detectedKeyBadge.classList.add("is-invalid");
-      els.detectedKeyBadge.textContent = "Sai tiền tố (cần AIza... hoặc AQ....)";
-    }
-  }
-
-  function showConnectionResult(type, message) {
-    els.connectionTestResult.className = "connection-result";
-    if (!message) {
-      els.connectionTestResult.classList.add("is-hidden");
-      els.connectionTestResult.textContent = "";
-      return;
-    }
-    if (type === "success") {
-      els.connectionTestResult.classList.add("is-success");
-    } else if (type === "loading") {
-      els.connectionTestResult.classList.add("is-loading");
-    } else {
-      els.connectionTestResult.classList.add("is-error");
-    }
-    els.connectionTestResult.textContent = message;
-  }
-
-  function openSettingsModal(promptMessage) {
-    const savedKey = window.ReflexAPI.getSavedApiKey();
-    els.apiKeyInput.value = savedKey;
-    els.apiKeyInput.type = "password";
-    els.toggleKeyVisibilityBtn.textContent = "👁️";
-    updateDetectedKeyBadge(savedKey);
-
-    if (promptMessage) {
-      showConnectionResult("loading", promptMessage);
-    } else {
-      showConnectionResult("", "");
-    }
-
-    els.settingsModal.classList.remove("is-hidden");
-    setTimeout(() => {
-      els.apiKeyInput.focus();
-    }, 60);
-  }
-
-  function closeSettingsModal() {
-    els.settingsModal.classList.add("is-hidden");
-    state.pendingStartAfterKeySave = false;
-  }
-
-  async function handleTestConnection() {
-    const rawKey = els.apiKeyInput.value.trim();
-    const info = window.ReflexAPI.detectKeyType(rawKey);
-    if (!info.valid) {
-      showConnectionResult("error", "❌ " + info.error);
-      return;
-    }
-
-    els.testConnectionBtn.disabled = true;
-    els.saveKeyBtn.disabled = true;
-    showConnectionResult(
-      "loading",
-      `⏳ Đang kiểm tra kết nối tới ${info.label} (mô hình ${window.ReflexAPI.MODEL_NAME})...`
-    );
-
-    try {
-      const res = await window.ReflexAPI.testApiConnection(rawKey);
-      showConnectionResult(
-        "success",
-        `✅ Kết nối thành công với ${res.keyInfo.label}! Bạn có thể bấm "Lưu khóa API" để bắt đầu học.`
-      );
-    } catch (err) {
-      showConnectionResult("error", "❌ " + (err.message || "Kiểm tra kết nối thất bại."));
-    } finally {
-      els.testConnectionBtn.disabled = false;
-      els.saveKeyBtn.disabled = false;
-    }
-  }
-
-  function handleSaveApiKey() {
-    const rawKey = els.apiKeyInput.value.trim();
-    const info = window.ReflexAPI.detectKeyType(rawKey);
-    if (!info.valid) {
-      showConnectionResult("error", "❌ " + info.error);
-      return;
-    }
-
-    window.ReflexAPI.saveApiKey(rawKey);
-    refreshTopbarApiStatus();
-    showConnectionResult(
-      "success",
-      info.type === "proxy"
-        ? "✅ Đã chuyển sang chế độ dùng máy chủ mặc định (Talkie Proxy)!"
-        : `✅ Đã lưu khóa (${info.label}) vào trình duyệt!`
-    );
-
-    const shouldAutoStart = state.pendingStartAfterKeySave;
-    setTimeout(() => {
-      closeSettingsModal();
-      if (shouldAutoStart) {
-        startNewSession();
-      }
-    }, 380);
-  }
-
-  function handleClearApiKey() {
-    window.ReflexAPI.clearApiKey();
-    els.apiKeyInput.value = "";
-    updateDetectedKeyBadge("");
-    refreshTopbarApiStatus();
-    showConnectionResult("loading", "🗑️ Đã xóa khóa API khỏi trình duyệt.");
   }
 
   // ==================== TIẾN ĐỘ 8 NGÔI SAO & HINTS ====================
@@ -703,17 +549,6 @@
   // ==================== LUỒNG PHIÊN HỘI THOẠI ====================
 
   function startNewSession() {
-    const apiKey = window.ReflexAPI.getSavedApiKey();
-    const keyInfo = window.ReflexAPI.detectKeyType(apiKey);
-
-    if (!keyInfo.valid) {
-      state.pendingStartAfterKeySave = true;
-      openSettingsModal(
-        "🔑 Hãy nhập và lưu Gemini API Key (AIza... hoặc AQ....) để bắt đầu luyện phản xạ cùng Talkie nhé!"
-      );
-      return;
-    }
-
     window.ReflexSpeech.stopSpeaking();
     window.ReflexSpeech.stopListening();
 
@@ -769,9 +604,7 @@
     ];
 
     try {
-      const apiKey = window.ReflexAPI.getSavedApiKey();
       const result = await window.ReflexAPI.sendChatTurn({
-        apiKey,
         systemInstruction: state.systemInstruction,
         contents: initialContents
       });
@@ -794,7 +627,12 @@
     } catch (err) {
       if (token !== state.sessionToken) return;
       typingRow.remove();
-      showChatError(err.message || "Không thể khởi tạo lời chào từ Bot.", function () {
+      console.error("[Talkie] Lỗi mở đầu phiên trò chuyện:", err);
+      const safeMsg =
+        err && err.isUserFriendly
+          ? err.message
+          : "Talkie đang gặp trục trặc nhỏ. Bạn bấm Thử lại giúp mình nhé.";
+      showChatError(safeMsg, function () {
         requestBotOpeningTurn(token, level, topic);
       });
     } finally {
@@ -808,13 +646,6 @@
   async function submitStudentTurn(rawText) {
     const studentText = (rawText || "").trim();
     if (!studentText || state.isBusy) return;
-
-    const apiKey = window.ReflexAPI.getSavedApiKey();
-    const keyInfo = window.ReflexAPI.detectKeyType(apiKey);
-    if (!keyInfo.valid) {
-      openSettingsModal("🔑 Khóa API chưa hợp lệ. Vui lòng kiểm tra lại khóa của bạn nhé!");
-      return;
-    }
 
     // Dừng ngay Micro (hủy mọi kết quả trễ) và xóa trắng ô nhập liệu ngay khi bấm Gửi / Enter
     window.ReflexSpeech.stopListening({ discardPending: true });
@@ -841,7 +672,6 @@
 
     try {
       const result = await window.ReflexAPI.sendChatTurn({
-        apiKey,
         systemInstruction: state.systemInstruction,
         contents: candidateContents
       });
@@ -901,7 +731,12 @@
         els.studentInput.value = studentText;
         autoResizeTextarea();
       }
-      showChatError(err.message || "Gửi tin nhắn thất bại. Bạn hãy thử lại nhé!", function () {
+      console.error("[Talkie] Lỗi gửi tin nhắn:", err);
+      const safeMsg =
+        err && err.isUserFriendly
+          ? err.message
+          : "Talkie đang gặp trục trặc nhỏ. Bạn bấm Thử lại giúp mình nhé.";
+      showChatError(safeMsg, function () {
         const textToRetry = els.studentInput.value.trim() || studentText;
         submitStudentTurn(textToRetry);
       });
@@ -1011,7 +846,7 @@
     if (!window.ReflexSpeech.isRecognitionSupported()) {
       els.micBtn.classList.add("is-unsupported");
       showSpeechNotice(
-        "💡 Trình duyệt này chưa hỗ trợ thu âm giọng nói (Micro). Bạn vẫn có thể gõ phím bình thường, hoặc mở bằng Google Chrome / Microsoft Edge để luyện nói nhé!",
+        "Chưa mở được Micro. Bạn kiểm tra quyền Micro trên trình duyệt (nên mở bằng Chrome hoặc Safari) rồi thử lại nhé.",
         "warning"
       );
     } else {
@@ -1045,7 +880,7 @@
         els.micBtn.classList.toggle("is-listening", listening);
         if (listening) {
           showSpeechNotice(
-            "🎙️ Đang nghe bạn nói tiếng Anh (en-US)... Hãy nói tự nhiên rồi bấm Gửi (hoặc bấm lại 🎤 để dừng).",
+            "🎙️ Talkie đang nghe bạn nói tiếng Anh... Hãy nói tự nhiên rồi bấm Gửi (hoặc bấm lại 🎤 để dừng).",
             "listening"
           );
         } else if (
@@ -1133,32 +968,6 @@
     // Micro SpeechRecognition
     els.micBtn.addEventListener("click", handleMicButtonClick);
 
-    // Modal Cài đặt API Key
-    els.openSettingsBtn.addEventListener("click", function () {
-      state.pendingStartAfterKeySave = false;
-      openSettingsModal("");
-    });
-    els.closeSettingsBtn.addEventListener("click", closeSettingsModal);
-    els.settingsModal.addEventListener("click", function (e) {
-      if (e.target === els.settingsModal) {
-        closeSettingsModal();
-      }
-    });
-
-    els.apiKeyInput.addEventListener("input", function () {
-      updateDetectedKeyBadge(els.apiKeyInput.value);
-    });
-
-    els.toggleKeyVisibilityBtn.addEventListener("click", function () {
-      const isPassword = els.apiKeyInput.type === "password";
-      els.apiKeyInput.type = isPassword ? "text" : "password";
-      els.toggleKeyVisibilityBtn.textContent = isPassword ? "🙈" : "👁️";
-    });
-
-    els.testConnectionBtn.addEventListener("click", handleTestConnection);
-    els.saveKeyBtn.addEventListener("click", handleSaveApiKey);
-    els.clearKeyBtn.addEventListener("click", handleClearApiKey);
-
     // Modal Tổng kết phiên học
     els.closeSummaryBtn.addEventListener("click", closeSummaryModal);
     els.reviewChatBtn.addEventListener("click", closeSummaryModal);
@@ -1172,9 +981,7 @@
     // Phím Escape đóng modal đang mở
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        if (!els.settingsModal.classList.contains("is-hidden")) {
-          closeSettingsModal();
-        } else if (!els.summaryModal.classList.contains("is-hidden")) {
+        if (!els.summaryModal.classList.contains("is-hidden")) {
           closeSummaryModal();
         }
       }
@@ -1201,7 +1008,6 @@
     cacheElements();
     loadAutoReadPreference();
     renderTopicCards();
-    refreshTopbarApiStatus();
     bindEvents();
   }
 

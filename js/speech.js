@@ -102,7 +102,7 @@
   function speakEnglish({ id, text, rate = 1.0, forceRestart = false, onStart, onEnd, onError }) {
     if (!isSynthesisSupported()) {
       if (typeof onError === "function") {
-        onError("Trình duyệt này chưa hỗ trợ tính năng đọc phát âm (Text-to-Speech).");
+        onError("Trình duyệt này chưa hỗ trợ tính năng đọc phát âm.");
       }
       return;
     }
@@ -196,22 +196,18 @@
     return Boolean(SpeechRecognitionCtor);
   }
 
+  const MSG_MIC_ERROR =
+    "Chưa mở được Micro. Bạn kiểm tra quyền Micro trên trình duyệt (nên mở bằng Chrome hoặc Safari) rồi thử lại nhé.";
+
   function translateSpeechError(code) {
-    switch (code) {
-      case "not-allowed":
-      case "service-not-allowed":
-        return "Trình duyệt chưa được cấp quyền Micro. Bạn hãy bấm biểu tượng ổ khóa/cài đặt trên thanh địa chỉ để cho phép Micro nhé!";
-      case "no-speech":
-        return "Mình chưa nghe thấy giọng nói. Bạn hãy bấm Micro 🎤 và nói gần mic hơn một chút nhé!";
-      case "audio-capture":
-        return "Không tìm thấy Micro trên thiết bị của bạn. Bạn có thể gõ câu trả lời vào ô chat nhé!";
-      case "network":
-        return "Tính năng nhận diện giọng nói cần kết nối mạng ổn định. Bạn hãy thử lại hoặc gõ phím nhé!";
-      case "aborted":
-        return "";
-      default:
-        return "Không nhận diện được giọng nói lúc này. Bạn hãy thử lại hoặc gõ câu trả lời nhé!";
+    if (code === "aborted") {
+      return "";
     }
+    if (code === "no-speech") {
+      return "Talkie chưa nghe thấy giọng nói. Bạn hãy bấm Micro 🎤 và nói gần mic hơn một chút nhé!";
+    }
+    console.error("[Talkie Micro] Lỗi nhận diện giọng nói:", code);
+    return MSG_MIC_ERROR;
   }
 
   function stopListening(options) {
@@ -249,9 +245,7 @@
   function toggleListening({ getCurrentInput, onTranscript, onStateChange, onError }) {
     if (!isRecognitionSupported()) {
       if (typeof onError === "function") {
-        onError(
-          "Trình duyệt của bạn chưa hỗ trợ nhận diện giọng nói qua Micro. Hãy mở bằng Google Chrome hoặc Microsoft Edge để luyện nói nhé!"
-        );
+        onError(MSG_MIC_ERROR);
       }
       return;
     }
@@ -344,8 +338,9 @@
       if (typeof onStateChange === "function") {
         onStateChange(false);
       }
+      console.error("[Talkie Micro] Không thể khởi động Micro:", err);
       if (typeof onError === "function") {
-        onError("Không thể khởi động Micro lúc này. Bạn hãy thử bấm lại nhé!");
+        onError(MSG_MIC_ERROR);
       }
     }
   }

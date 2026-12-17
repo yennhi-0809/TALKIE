@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Talkie — Bot Luyện Phản Xạ Tiếng Anh Cấp 2</title>
+  <meta name="description" content="Talkie — Người bạn luyện phản xạ giao tiếp tiếng Anh thân thiện dành cho học sinh cấp 2." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body>
   <div class="bg-decor bg-decor-1" aria-hidden="true"></div>
@@ -25,26 +26,6 @@
           <h1 class="brand-title">Talkie</h1>
           <p class="brand-subtitle">Luyện phản xạ Tiếng Anh THCS (Lớp 6 – 9)</p>
         </div>
-      </div>
-
-      <div class="navbar-actions">
-        <span id="api-status-pill" class="api-status-pill is-ready" title="Trạng thái kết nối AI">
-          <span class="status-dot"></span>
-          <span id="api-status-text">Sẵn sàng (Mặc định)</span>
-        </span>
-        <button
-          type="button"
-          id="open-settings-btn"
-          class="icon-btn settings-btn"
-          aria-label="Mở cài đặt Gemini API Key"
-          title="Cài đặt Gemini API Key"
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span class="settings-btn-label">Cài đặt</span>
-        </button>
       </div>
     </header>
 
@@ -218,7 +199,7 @@
             type="button"
             id="mic-btn"
             class="mic-btn"
-            title="Bấm để nói tiếng Anh (en-US)"
+            title="Bấm để nói tiếng Anh"
             aria-label="Nói tiếng Anh qua Micro"
           >
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -252,84 +233,7 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL 1: CÀI ĐẶT GEMINI API KEY ==================== -->
-  <div
-    id="settings-modal"
-    class="modal-backdrop is-hidden"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="settings-modal-title"
-  >
-    <div class="modal-card settings-modal-card">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <span class="modal-emoji" aria-hidden="true">⚙️</span>
-          <h2 id="settings-modal-title">Cài đặt Gemini API Key</h2>
-        </div>
-        <button type="button" id="close-settings-btn" class="modal-close-btn" aria-label="Đóng cửa sổ cài đặt">
-          ✕
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <p class="modal-helper-text">
-          Khóa API chỉ lưu an toàn trên trình duyệt của bạn (<code>localStorage</code>), không gửi đi nơi nào khác ngoài máy chủ Google Gemini.
-        </p>
-
-        <div class="supported-keys-box">
-          <div>✨ <strong>Tự động nhận diện cả 2 loại khóa:</strong></div>
-          <ul>
-            <li><code>AIza...</code> ➜ Google AI Studio (<code>generativelanguage.googleapis.com</code>)</li>
-            <li><code>AQ....</code> ➜ Google AI Studio (<code>generativelanguage.googleapis.com</code>)</li>
-          </ul>
-        </div>
-
-        <label for="api-key-input" class="field-label">Nhập Gemini API Key của bạn</label>
-        <div class="key-input-group">
-          <input
-            type="password"
-            id="api-key-input"
-            class="key-input"
-            placeholder="Dán khóa AIza... hoặc AQ.... vào đây"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button
-            type="button"
-            id="toggle-key-visibility-btn"
-            class="key-eye-btn"
-            title="Hiện / ẩn khóa API"
-            aria-label="Hiện hoặc ẩn khóa API"
-          >
-            👁️
-          </button>
-        </div>
-
-        <div class="detected-endpoint-row">
-          <span>Nhận diện khóa:</span>
-          <strong id="detected-key-badge" class="detected-badge is-neutral">Chưa nhập khóa</strong>
-        </div>
-
-        <div id="connection-test-result" class="connection-result is-hidden" role="status"></div>
-      </div>
-
-      <div class="modal-footer settings-footer">
-        <button type="button" id="clear-key-btn" class="ghost-danger-btn">
-          Xóa khóa
-        </button>
-        <div class="settings-right-btns">
-          <button type="button" id="test-connection-btn" class="secondary-btn">
-            🔌 Kiểm tra kết nối
-          </button>
-          <button type="button" id="save-key-btn" class="primary-btn">
-            💾 Lưu khóa API
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 2: BẢNG TỔNG KẾT PHIÊN HỌC ==================== -->
+  <!-- ==================== MODAL: BẢNG TỔNG KẾT PHIÊN HỌC ==================== -->
   <div
     id="summary-modal"
     class="modal-backdrop is-hidden"
@@ -386,8 +290,8 @@
     </div>
   </div>
 
-  <script src="js/api.js?v=10" defer></script>
-  <script src="js/speech.js?v=10" defer></script>
-  <script src="js/app.js?v=10" defer></script>
+  <script src="js/api.js?v=12" defer></script>
+  <script src="js/speech.js?v=12" defer></script>
+  <script src="js/app.js?v=12" defer></script>
 </body>
 </html>
