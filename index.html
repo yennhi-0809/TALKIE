@@ -3,172 +3,186 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Talkie — Bot Luyện Phản Xạ Tiếng Anh Cấp 2</title>
-  <meta name="description" content="Talkie — Người bạn luyện phản xạ giao tiếp tiếng Anh thân thiện dành cho học sinh cấp 2." />
+  <title>Talkie — Luyện Phản Xạ Tiếng Anh THCS</title>
+  <meta name="description" content="Talkie — Luyện phản xạ giao tiếp tiếng Anh theo 48 Unit sách Global Success Lớp 6–9." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Nunito:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css?v=11" />
+  <link rel="stylesheet" href="css/style.css?v=15" />
 </head>
 <body>
-  <div class="bg-decor bg-decor-1" aria-hidden="true"></div>
-  <div class="bg-decor bg-decor-2" aria-hidden="true"></div>
-
   <div class="app-shell">
-    <!-- ==================== HEADER CHUNG ==================== -->
+    <!-- ==================== HEADER TỐI GIẢN ==================== -->
     <header class="top-navbar">
       <div class="brand">
-        <div class="brand-avatar" aria-hidden="true">🌞</div>
-        <div class="brand-text">
-          <h1 class="brand-title">Talkie</h1>
-          <p class="brand-subtitle">Luyện phản xạ Tiếng Anh THCS (Lớp 6 – 9)</p>
-        </div>
+        <h1 class="brand-title">Talkie</h1>
       </div>
+      <div id="header-context" class="header-context">Global Success 6–9</div>
     </header>
 
-    <!-- ==================== MÀN HÌNH 1: KHỞI ĐẦU ==================== -->
-    <main id="setup-screen" class="screen setup-screen">
-      <section class="hero-banner">
-        <div class="hero-content">
-          <span class="hero-tag">🎯 Luyện nói tự tin mỗi ngày</span>
-          <h2>Sẵn sàng trò chuyện tiếng Anh cùng gia sư Talkie chưa?</h2>
-          <p>
-            Chọn trình độ và chủ đề bạn yêu thích bên dưới. Talkie sẽ trò chuyện, đọc mẫu chuẩn
-            và góp ý nhẹ nhàng giúp câu tiếng Anh của bạn tự nhiên hơn sau <strong>8 lượt phản xạ</strong>!
-          </p>
-        </div>
-      </section>
+    <!-- ==================== MÀN 1: CHỌN LỚP (#screen-grade) ==================== -->
+    <main id="screen-grade" class="screen grade-screen">
+      <div class="screen-heading-block">
+        <h2 id="grade-heading" class="screen-title">Chọn lớp của bạn</h2>
+        <p class="screen-subtitle">48 Unit theo chương trình Tiếng Anh Global Success</p>
+      </div>
 
-      <!-- Bước 1: Chọn trình độ -->
-      <section class="setup-section" aria-labelledby="level-heading">
-        <div class="section-header">
-          <span class="step-badge">Bước 1</span>
-          <h3 id="level-heading">Chọn trình độ của bạn</h3>
-        </div>
-
-        <div id="level-grid" class="level-grid" role="radiogroup" aria-labelledby="level-heading">
-          <!-- Render hoặc gắn sự kiện từ JS, có sẵn markup chuẩn để hiển thị tức thì -->
-          <button
-            type="button"
-            class="level-card is-selected"
-            data-level-id="basic"
-            role="radio"
-            aria-checked="true"
-          >
-            <div class="level-icon" aria-hidden="true">🌱</div>
-            <div class="level-info">
-              <div class="level-name">Cơ bản (Lớp 6-7 / A1)</div>
-              <p class="level-desc">Từ vựng quen thuộc, câu ngắn dễ hiểu, phù hợp để làm quen phản xạ.</p>
-            </div>
-            <span class="check-circle" aria-hidden="true">✓</span>
-          </button>
-
-          <button
-            type="button"
-            class="level-card"
-            data-level-id="intermediate"
-            role="radio"
-            aria-checked="false"
-          >
-            <div class="level-icon" aria-hidden="true">🚀</div>
-            <div class="level-info">
-              <div class="level-name">Trung bình (Lớp 8-9 / A2-B1)</div>
-              <p class="level-desc">Câu giao tiếp mở rộng, tập giải thích lý do và bày tỏ ý kiến cá nhân.</p>
-            </div>
-            <span class="check-circle" aria-hidden="true">✓</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Bước 2: Chọn 1 trong 6 chủ đề -->
-      <section class="setup-section" aria-labelledby="topic-heading">
-        <div class="section-header">
-          <span class="step-badge">Bước 2</span>
-          <h3 id="topic-heading">Chọn 1 trong 6 chủ đề nhập vai</h3>
-        </div>
-
-        <div id="topic-grid" class="topic-grid" role="radiogroup" aria-labelledby="topic-heading">
-          <!-- Được render từ danh sách 6 chủ đề trong js/app.js -->
-        </div>
-      </section>
-
-      <div class="setup-footer">
-        <button type="button" id="start-chat-btn" class="primary-cta-btn">
-          <span>Bắt đầu luyện phản xạ ngay</span>
-          <span class="cta-arrow" aria-hidden="true">➜</span>
-        </button>
+      <div id="grade-grid" class="grade-grid" aria-labelledby="grade-heading">
+        <!-- 4 thẻ Lớp 6, 7, 8, 9 render từ SGK_DATA -->
       </div>
     </main>
 
-    <!-- ==================== MÀN HÌNH 2: PHÒNG CHAT PHẢN XẠ ==================== -->
-    <main id="chat-screen" class="screen chat-screen is-hidden" aria-live="polite">
-      <!-- Thanh trạng thái & Tiến độ 8 lượt -->
+    <!-- ==================== MÀN 2: CHỌN UNIT (#screen-unit) ==================== -->
+    <main id="screen-unit" class="screen unit-screen is-hidden">
+      <div class="unit-topbar">
+        <button
+          type="button"
+          id="back-to-grade-btn"
+          class="tactile-btn btn-neutral back-btn"
+          title="Quay lại chọn lớp khác"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Đổi lớp</span>
+        </button>
+
+        <div class="unit-grade-heading">
+          <h2 id="unit-screen-title">Lớp 6</h2>
+          <span id="unit-screen-badge" class="level-tag">A1</span>
+        </div>
+      </div>
+
+      <!-- 2 Tab Học kỳ 1 / Học kỳ 2 -->
+      <div class="semester-tabs" role="tablist" aria-label="Chọn học kỳ">
+        <button
+          type="button"
+          id="tab-sem-1"
+          class="tactile-btn semester-tab is-active"
+          data-semester="1"
+          role="tab"
+          aria-selected="true"
+        >
+          Học kỳ 1 <span class="tab-range">01–06</span>
+        </button>
+        <button
+          type="button"
+          id="tab-sem-2"
+          class="tactile-btn semester-tab"
+          data-semester="2"
+          role="tab"
+          aria-selected="false"
+        >
+          Học kỳ 2 <span class="tab-range">07–12</span>
+        </button>
+      </div>
+
+      <div id="unit-grid" class="unit-grid">
+        <!-- Danh sách 6 thẻ Unit theo học kỳ -->
+      </div>
+    </main>
+
+    <!-- ==================== MÀN 3: PHÒNG CHAT (#screen-chat) ==================== -->
+    <main id="screen-chat" class="screen chat-screen is-hidden" aria-live="polite">
+      <!-- Thanh đầu phòng chat -->
       <div class="chat-topbar">
-        <div class="chat-topic-meta">
+        <div class="chat-topbar-row">
           <button
             type="button"
-            id="back-to-setup-btn"
-            class="ghost-btn back-btn"
-            title="Quay lại chọn chủ đề khác"
+            id="back-to-unit-btn"
+            class="tactile-btn btn-neutral back-btn"
+            title="Quay lại chọn Unit khác"
           >
-            ← Đổi chủ đề
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Đổi Unit</span>
           </button>
-          <div class="active-session-badges">
-            <span id="active-topic-badge" class="session-badge topic-pill">👋 Giới thiệu bản thân</span>
-            <span id="active-level-badge" class="session-badge level-pill">🌱 Cơ bản (Lớp 6-7 / A1)</span>
+
+          <span id="active-unit-title" class="active-unit-label">Lớp 6 · Unit 1</span>
+
+          <div class="chat-progress-inline" title="Tiến độ 8 lượt hội thoại">
+            <div id="stars-track" class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+              <div id="progress-bar-fill" class="progress-bar-fill"></div>
+            </div>
+            <strong id="turn-counter-text" class="turn-counter-text">0/8</strong>
           </div>
         </div>
 
-        <div class="progress-and-end">
-          <div class="progress-box" title="Mục tiêu hoàn thành 8 lượt hội thoại phản xạ">
-            <div class="progress-label-row">
-              <span class="progress-title">Tiến độ phản xạ:</span>
-              <strong id="turn-counter-text" class="turn-counter-text">0 / 8 lượt</strong>
-            </div>
-            <div id="stars-track" class="stars-track" aria-label="Tiến độ 8 ngôi sao">
-              <!-- 8 ngôi sao render bởi JS -->
-            </div>
-          </div>
+        <div class="chat-topbar-tools">
+          <button
+            type="button"
+            id="toggle-unit-keywords-btn"
+            class="tactile-btn btn-yellow-soft unit-keywords-btn"
+            aria-expanded="false"
+            aria-controls="unit-keywords-panel"
+          >
+            <span>Từ khóa Unit</span>
+            <svg id="unit-keywords-chevron" class="chevron-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
 
           <label class="autoread-toggle" title="Tự động đọc tin nhắn tiếng Anh của Talkie">
             <input type="checkbox" id="auto-read-toggle" checked />
             <span class="autoread-slider" aria-hidden="true"></span>
-            <span class="autoread-label">🔊 Tự động đọc</span>
+            <span class="autoread-label">Tự động đọc</span>
           </label>
 
-          <button type="button" id="finish-session-btn" class="finish-btn">
-            🏁 Kết thúc &amp; Tổng kết
+          <button type="button" id="finish-session-btn" class="tactile-btn btn-neutral finish-btn">
+            Tổng kết
           </button>
         </div>
       </div>
+
+      <!-- Khung mở rộng / thu gọn: Từ khóa Unit -->
+      <section id="unit-keywords-panel" class="unit-keywords-panel is-hidden" aria-label="Từ khóa trọng tâm của Unit">
+        <div class="keywords-card">
+          <div class="keywords-grid">
+            <div class="keyword-col">
+              <h4 class="keyword-heading">Từ vựng</h4>
+              <div id="unit-vocab-list" class="vocab-tags"></div>
+            </div>
+            <div class="keyword-col">
+              <h4 class="keyword-heading">Ngữ pháp</h4>
+              <ul id="unit-grammar-list" class="keyword-ul"></ul>
+            </div>
+            <div class="keyword-col">
+              <h4 class="keyword-heading">Mẫu câu</h4>
+              <div id="unit-everyday-list" class="everyday-chips"></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- Khung tin nhắn hội thoại -->
       <div id="chat-messages" class="chat-messages">
-        <!-- Các bong bóng tin nhắn của Bot và Học sinh sẽ hiển thị tại đây -->
+        <!-- Bong bóng tin nhắn của Talkie và Học sinh -->
       </div>
 
-      <!-- Hộp báo lỗi API trong phiên (ẩn mặc định) -->
+      <!-- Hộp báo lỗi trong phiên -->
       <div id="chat-error-banner" class="chat-error-banner is-hidden" role="alert">
         <div class="error-banner-text">
-          <span class="error-icon" aria-hidden="true">⚠️</span>
-          <span id="chat-error-message">Đã có lỗi xảy ra.</span>
+          <span id="chat-error-message">Talkie đang gặp trục trặc nhỏ. Bạn bấm Thử lại giúp mình nhé.</span>
         </div>
         <div class="error-banner-actions">
-          <button type="button" id="retry-turn-btn" class="small-action-btn retry-btn">
-            🔄 Thử lại
+          <button type="button" id="retry-turn-btn" class="tactile-btn btn-danger small-action-btn">
+            Thử lại
           </button>
-          <button type="button" id="dismiss-error-btn" class="small-action-btn">
+          <button type="button" id="dismiss-error-btn" class="tactile-btn btn-neutral small-action-btn">
             Đóng
           </button>
         </div>
       </div>
 
-      <!-- Thanh hỗ trợ phản xạ (Hints) -->
-      <div class="hints-bar">
-        <div class="hints-header">
+      <!-- Thanh nhập dưới cùng (sticky bottom): Gợi ý Hints + Ô gõ + Micro -->
+      <div class="chat-bottom-dock">
+        <div class="hints-bar">
           <button
             type="button"
             id="toggle-hints-btn"
@@ -176,64 +190,59 @@
             aria-expanded="false"
             aria-controls="hints-drawer"
           >
-            <span>💡 Gợi ý trả lời (Hints)</span>
-            <span id="hints-chevron" class="hints-chevron">▾ Hiện gợi ý</span>
+            <span>Gợi ý trả lời</span>
+            <span id="hints-chevron" class="hints-chevron">Hiện</span>
           </button>
-          <span class="hints-tip">Bấm vào câu mẫu để điền nhanh hoặc tự đọc theo!</span>
-        </div>
 
-        <div id="hints-drawer" class="hints-drawer is-hidden">
-          <div id="hints-list" class="hints-list">
-            <!-- 2 thẻ câu mẫu tiếng Anh -->
+          <div id="hints-drawer" class="hints-drawer is-hidden">
+            <div id="hints-list" class="hints-list">
+              <!-- Các chip gợi ý vàng nhạt -->
+            </div>
           </div>
         </div>
+
+        <form id="chat-composer" class="chat-composer" autocomplete="off">
+          <div id="speech-notice" class="speech-notice is-hidden"></div>
+
+          <div class="composer-row">
+            <button
+              type="button"
+              id="mic-btn"
+              class="tactile-btn mic-btn"
+              title="Bấm để nói tiếng Anh"
+              aria-label="Nói tiếng Anh qua Micro"
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </button>
+
+            <div class="input-wrapper">
+              <textarea
+                id="student-input"
+                class="student-input"
+                rows="1"
+                placeholder="Nhập câu tiếng Anh hoặc bấm Micro để nói..."
+                aria-label="Nhập câu trả lời tiếng Anh"
+              ></textarea>
+            </div>
+
+            <button type="submit" id="send-btn" class="tactile-btn send-btn" title="Gửi câu trả lời (Enter)" aria-label="Gửi câu trả lời">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </form>
       </div>
-
-      <!-- Khung nhập liệu & Micro -->
-      <form id="chat-composer" class="chat-composer" autocomplete="off">
-        <!-- Dòng thông báo trạng thái Micro / trình duyệt không hỗ trợ -->
-        <div id="speech-notice" class="speech-notice is-hidden"></div>
-
-        <div class="composer-row">
-          <button
-            type="button"
-            id="mic-btn"
-            class="mic-btn"
-            title="Bấm để nói tiếng Anh"
-            aria-label="Nói tiếng Anh qua Micro"
-          >
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-              <line x1="12" y1="19" x2="12" y2="23"></line>
-              <line x1="8" y1="23" x2="16" y2="23"></line>
-            </svg>
-            <span class="mic-pulse-ring" aria-hidden="true"></span>
-          </button>
-
-          <div class="input-wrapper">
-            <textarea
-              id="student-input"
-              class="student-input"
-              rows="1"
-              placeholder="Nhập câu tiếng Anh của bạn hoặc bấm 🎤 để nói..."
-              aria-label="Nhập câu trả lời tiếng Anh"
-            ></textarea>
-          </div>
-
-          <button type="submit" id="send-btn" class="send-btn" title="Gửi câu trả lời (Enter)">
-            <span>Gửi</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
-        </div>
-      </form>
     </main>
   </div>
 
-  <!-- ==================== MODAL: BẢNG TỔNG KẾT PHIÊN HỌC ==================== -->
+  <!-- ==================== MODAL: TỔNG KẾT PHIÊN HỌC ==================== -->
   <div
     id="summary-modal"
     class="modal-backdrop is-hidden"
@@ -244,54 +253,62 @@
     <div class="modal-card summary-modal-card">
       <div class="modal-header summary-header">
         <div class="summary-celebration">
-          <div id="summary-trophy" class="summary-trophy" aria-hidden="true">🏆</div>
+          <div id="summary-trophy" class="summary-badge-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
           <div>
-            <h2 id="summary-modal-title">Tổng kết phiên luyện phản xạ!</h2>
+            <h2 id="summary-modal-title">Tổng kết phiên học</h2>
             <p id="summary-subtitle" class="summary-subtitle">
-              Cùng xem lại các câu bạn đã nói và góp ý từ gia sư Talkie nhé.
+              Xem lại các câu bạn đã nói cùng Talkie.
             </p>
           </div>
         </div>
-        <button type="button" id="close-summary-btn" class="modal-close-btn" aria-label="Đóng bảng tổng kết">
-          ✕
+        <button type="button" id="close-summary-btn" class="tactile-btn btn-neutral modal-close-btn" aria-label="Đóng bảng tổng kết">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
         </button>
       </div>
 
       <div class="modal-body summary-body">
         <div class="summary-stats-grid">
           <div class="stat-pill">
-            <span class="stat-label">Chủ đề</span>
+            <span class="stat-label">Bài học</span>
             <strong id="summary-topic-name" class="stat-value">—</strong>
           </div>
           <div class="stat-pill">
-            <span class="stat-label">Trình độ</span>
+            <span class="stat-label">Khối lớp</span>
             <strong id="summary-level-name" class="stat-value">—</strong>
           </div>
           <div class="stat-pill highlight-stat">
             <span class="stat-label">Hoàn thành</span>
-            <strong id="summary-turn-score" class="stat-value">0 / 8 ⭐</strong>
+            <strong id="summary-turn-score" class="stat-value mono-num">0/8</strong>
           </div>
         </div>
 
-        <h3 class="review-section-title">📒 Sổ tay ôn tập câu &amp; góp ý trong phiên</h3>
+        <h3 class="review-section-title">Các lượt đã nói trong phiên</h3>
         <div id="summary-review-list" class="summary-review-list">
-          <!-- Danh sách các câu của học sinh & góp ý của gia sư -->
+          <!-- Danh sách các câu của học sinh & gợi ý -->
         </div>
       </div>
 
       <div class="modal-footer summary-footer">
-        <button type="button" id="review-chat-btn" class="secondary-btn">
-          💬 Xem lại đoạn chat
+        <button type="button" id="review-chat-btn" class="tactile-btn btn-neutral">
+          Xem lại đoạn chat
         </button>
-        <button type="button" id="new-topic-btn" class="primary-btn">
-          🔄 Luyện chủ đề khác
+        <button type="button" id="new-topic-btn" class="tactile-btn btn-primary">
+          Chọn Unit khác
         </button>
       </div>
     </div>
   </div>
 
-  <script src="js/api.js?v=12" defer></script>
-  <script src="js/speech.js?v=12" defer></script>
-  <script src="js/app.js?v=12" defer></script>
+  <script src="js/sgk-data.js"></script>
+  <script src="js/api.js?v=15" defer></script>
+  <script src="js/speech.js?v=15" defer></script>
+  <script src="js/app.js?v=15" defer></script>
 </body>
 </html>

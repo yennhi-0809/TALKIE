@@ -1,88 +1,25 @@
 /**
  * js/app.js
- * Điều phối giao diện, trạng thái hội thoại 8 lượt, gợi ý trả lời (Hints),
- * góc góp ý của gia sư, cài đặt Gemini API Key và bảng tổng kết phiên học.
+ * Điều phối SPA 3 màn hình mượt mà (Chọn Lớp -> Chọn Unit HK1/HK2 -> Phòng Chat)
+ * kết nối trực tiếp với SGK_DATA (48 Unit Tiếng Anh Lớp 6-9 Global Success),
+ * hỗ trợ nút Back / vuốt cạnh điện thoại (history.pushState + popstate),
+ * khung Từ khóa Unit, Auto-read, ghi âm với bong bóng "Sending..." và tổng kết 8 lượt.
  */
 (function (window, document) {
   "use strict";
 
   const MAX_TURNS = 8;
   const AUTO_READ_STORAGE_KEY = "talkie_auto_read_enabled";
+  const GRADES_ORDER = [6, 7, 8, 9];
 
-  const LEVELS = [
-    {
-      id: "basic",
-      name: "Cơ bản (Lớp 6-7 / A1)",
-      badge: "🌱 Cơ bản (Lớp 6-7 / A1)"
-    },
-    {
-      id: "intermediate",
-      name: "Trung bình (Lớp 8-9 / A2-B1)",
-      badge: "🚀 Trung bình (Lớp 8-9 / A2-B1)"
-    }
-  ];
-
-  const TOPICS = [
-    {
-      id: "self-intro",
-      emoji: "👋",
-      title: "Giới thiệu bản thân",
-      englishTitle: "Self-Introduction",
-      desc: "Làm quen bạn mới, giới thiệu tên, lớp, quê quán và gia đình.",
-      scenario:
-        "Bạn là một học sinh quốc tế mới tham gia câu lạc bộ tiếng Anh của trường cấp 2 và đang làm quen với bạn học Việt Nam."
-    },
-    {
-      id: "school-friends",
-      emoji: "🏫",
-      title: "Trường học & Bạn bè",
-      englishTitle: "School & Friends",
-      desc: "Kể về môn học yêu thích, thầy cô giáo và hoạt động giờ ra chơi.",
-      scenario:
-        "Hai người bạn cùng khối đang trò chuyện vui vẻ ở sân trường về các môn học, bài kiểm tra và những người bạn thân."
-    },
-    {
-      id: "favorite-food",
-      emoji: "🍕",
-      title: "Đồ ăn yêu thích",
-      englishTitle: "Favorite Food",
-      desc: "Chia sẻ món ăn sáng, đồ ăn vặt hấp dẫn và thói quen ăn uống.",
-      scenario:
-        "Hai người bạn đang bàn về các món ăn ngon, món ăn truyền thống Việt Nam và đồ ăn vặt yêu thích sau giờ học."
-    },
-    {
-      id: "weekend-hobbies",
-      emoji: "🎮",
-      title: "Sở thích cuối tuần",
-      englishTitle: "Weekend Hobbies",
-      desc: "Nói về thể thao, âm nhạc, đọc truyện, xem phim hay chơi game.",
-      scenario:
-        "Trò chuyện hào hứng về cách thư giãn vào ngày nghỉ cuối tuần, các môn thể thao, bộ phim hoặc sở thích cá nhân."
-    },
-    {
-      id: "going-shopping",
-      emoji: "🛍️",
-      title: "Đi mua sắm",
-      englishTitle: "Going Shopping",
-      desc: "Thực hành hỏi giá, chọn màu sắc, kích cỡ và mua đồ dùng/quà tặng.",
-      scenario:
-        "Bạn đóng vai nhân viên bán hàng thân thiện tại một cửa hàng quần áo & quà lưu niệm đang tư vấn nhiệt tình cho học sinh."
-    },
-    {
-      id: "asking-directions",
-      emoji: "🗺️",
-      title: "Hỏi đường",
-      englishTitle: "Asking for Directions",
-      desc: "Tập hỏi và chỉ đường tới nhà sách, công viên, rạp chiếu phim, trạm xe.",
-      scenario:
-        "Bạn đóng vai một du khách nước ngoài lịch sự đang hỏi đường học sinh (hoặc cùng học sinh tìm đường) tới các địa điểm quen thuộc trong thành phố."
-    }
-  ];
-
-  // Trạng thái ứng dụng
   const state = {
-    selectedLevelId: "basic",
-    selectedTopicId: "self-intro",
+    currentScreen: "grade", // "grade" | "unit" | "chat"
+    historyDepth: 0,
+    selectedGrade: 6,
+    selectedSemester: 1,
+    selectedUnitId: "g6-u1",
+    keywordsExpanded: false,
+    hintsExpanded: false,
     sessionToken: 0,
     isBusy: false,
     completedTurns: 0,
@@ -90,7 +27,6 @@
     apiContents: [],
     reviewItems: [],
     currentHints: [],
-    hintsExpanded: false,
     preferredSpeechRate: 1.0,
     autoReadEnabled: true,
     botMsgSeq: 0,
@@ -98,28 +34,67 @@
     autoSummaryOpenedForSession: false
   };
 
-  // Tham chiếu phần tử DOM
   const els = {};
 
-  function cacheElements() {
-    // Màn hình Khởi đầu
-    els.setupScreen = document.getElementById("setup-screen");
-    els.levelGrid = document.getElementById("level-grid");
-    els.topicGrid = document.getElementById("topic-grid");
-    els.startChatBtn = document.getElementById("start-chat-btn");
+  function getSgkData() {
+    if (typeof SGK_DATA !== "undefined" && SGK_DATA) {
+      return SGK_DATA;
+    }
+    return window.SGK_DATA || {};
+  }
 
-    // Màn hình Chat
-    els.chatScreen = document.getElementById("chat-screen");
-    els.backToSetupBtn = document.getElementById("back-to-setup-btn");
-    els.activeTopicBadge = document.getElementById("active-topic-badge");
-    els.activeLevelBadge = document.getElementById("active-level-badge");
+  function getGradeObj(gradeNum) {
+    const data = getSgkData();
+    return data[gradeNum] || data[6] || null;
+  }
+
+  function getUnitObj(gradeNum, unitId) {
+    const gradeObj = getGradeObj(gradeNum);
+    if (!gradeObj || !Array.isArray(gradeObj.units)) return null;
+    return (
+      gradeObj.units.find(function (u) {
+        return u.id === unitId;
+      }) || gradeObj.units[0]
+    );
+  }
+
+  function cacheElements() {
+    els.headerContext = document.getElementById("header-context");
+
+    // 3 Màn hình SPA
+    els.screenGrade = document.getElementById("screen-grade");
+    els.screenUnit = document.getElementById("screen-unit");
+    els.screenChat = document.getElementById("screen-chat");
+
+    // Màn 1: Chọn Lớp
+    els.gradeGrid = document.getElementById("grade-grid");
+
+    // Màn 2: Chọn Unit
+    els.backToGradeBtn = document.getElementById("back-to-grade-btn");
+    els.unitScreenTitle = document.getElementById("unit-screen-title");
+    els.unitScreenBadge = document.getElementById("unit-screen-badge");
+    els.tabSem1 = document.getElementById("tab-sem-1");
+    els.tabSem2 = document.getElementById("tab-sem-2");
+    els.unitGrid = document.getElementById("unit-grid");
+
+    // Màn 3: Phòng Chat
+    els.backToUnitBtn = document.getElementById("back-to-unit-btn");
+    els.activeUnitTitle = document.getElementById("active-unit-title");
+    els.toggleUnitKeywordsBtn = document.getElementById("toggle-unit-keywords-btn");
+    els.unitKeywordsChevron = document.getElementById("unit-keywords-chevron");
+    els.unitKeywordsPanel = document.getElementById("unit-keywords-panel");
+    els.unitVocabList = document.getElementById("unit-vocab-list");
+    els.unitGrammarList = document.getElementById("unit-grammar-list");
+    els.unitEverydayList = document.getElementById("unit-everyday-list");
+
     els.turnCounterText = document.getElementById("turn-counter-text");
     els.starsTrack = document.getElementById("stars-track");
+    els.progressBarFill = document.getElementById("progress-bar-fill");
     els.autoReadToggle = document.getElementById("auto-read-toggle");
     els.finishSessionBtn = document.getElementById("finish-session-btn");
     els.chatMessages = document.getElementById("chat-messages");
 
-    // Lỗi trong chat
+    // Banner lỗi trong chat
     els.chatErrorBanner = document.getElementById("chat-error-banner");
     els.chatErrorMessage = document.getElementById("chat-error-message");
     els.retryTurnBtn = document.getElementById("retry-turn-btn");
@@ -151,141 +126,408 @@
     els.newTopicBtn = document.getElementById("new-topic-btn");
   }
 
-  function getSelectedLevel() {
-    return LEVELS.find((l) => l.id === state.selectedLevelId) || LEVELS[0];
+  /**
+   * Dừng toàn bộ giọng đọc TTS và ghi âm Micro khi chuyển màn hoặc bấm Back.
+   */
+  function stopAllAudioAndMic() {
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {
+        // Bỏ qua lỗi trình duyệt
+      }
+    }
+    if (window.ReflexSpeech) {
+      window.ReflexSpeech.stopSpeaking();
+      window.ReflexSpeech.stopListening({ discardPending: true });
+    }
   }
 
-  function getSelectedTopic() {
-    return TOPICS.find((t) => t.id === state.selectedTopicId) || TOPICS[0];
+  // ==================== ĐIỀU HƯỚNG SPA 3 MÀN & HISTORY ====================
+
+  function switchVisibleScreen(targetScreenName, direction) {
+    const map = {
+      grade: els.screenGrade,
+      unit: els.screenUnit,
+      chat: els.screenChat
+    };
+
+    Object.keys(map).forEach(function (key) {
+      const el = map[key];
+      if (!el) return;
+      el.classList.remove("slide-in-right", "slide-in-left");
+      if (key === targetScreenName) {
+        el.classList.remove("is-hidden");
+        // Reflow nhỏ để tái kích hoạt animation trượt mượt
+        void el.offsetWidth;
+        if (direction === "forward") {
+          el.classList.add("slide-in-right");
+        } else if (direction === "back") {
+          el.classList.add("slide-in-left");
+        }
+      } else {
+        el.classList.add("is-hidden");
+      }
+    });
+
+    state.currentScreen = targetScreenName;
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // ==================== RENDER MÀN HÌNH KHỞI ĐẦU ====================
+  function showGradeScreen(options) {
+    const opts = options || {};
+    stopAllAudioAndMic();
+    state.sessionToken += 1;
+    state.isBusy = false;
+    closeSummaryModal();
 
-  function renderTopicCards() {
-    els.topicGrid.innerHTML = "";
-    TOPICS.forEach((topic) => {
-      const isSelected = topic.id === state.selectedTopicId;
+    switchVisibleScreen("grade", opts.direction || "back");
+    if (els.headerContext) {
+      els.headerContext.textContent = "Global Success 6–9";
+    }
+
+    if (opts.replaceHistory && window.history && window.history.replaceState) {
+      window.history.replaceState({ screen: "grade", depth: 0 }, "", window.location.pathname + window.location.search);
+      state.historyDepth = 0;
+    }
+  }
+
+  function showUnitScreen(gradeNum, options) {
+    const opts = options || {};
+    const gradeObj = getGradeObj(gradeNum);
+    if (!gradeObj) return;
+
+    stopAllAudioAndMic();
+    state.sessionToken += 1;
+    state.isBusy = false;
+    closeSummaryModal();
+
+    const changedGrade = state.selectedGrade !== gradeObj.grade;
+    state.selectedGrade = gradeObj.grade;
+    if (opts.resetSemester || changedGrade) {
+      state.selectedSemester = 1; // Mặc định mở Học kỳ 1
+    }
+
+    els.unitScreenTitle.textContent = gradeObj.label;
+    els.unitScreenBadge.textContent = gradeObj.level || "A1";
+    if (els.headerContext) {
+      els.headerContext.textContent = `${gradeObj.label} · ${gradeObj.level}`;
+    }
+    updateSemesterTabUI();
+    renderUnitCards();
+
+    switchVisibleScreen("unit", opts.direction || "forward");
+
+    if (opts.pushHistory && window.history && window.history.pushState) {
+      state.historyDepth += 1;
+      window.history.pushState(
+        {
+          screen: "unit",
+          grade: gradeObj.grade,
+          semester: state.selectedSemester,
+          depth: state.historyDepth
+        },
+        "",
+        `#grade-${gradeObj.grade}`
+      );
+    } else if (opts.replaceHistory && window.history && window.history.replaceState) {
+      window.history.replaceState(
+        {
+          screen: "unit",
+          grade: gradeObj.grade,
+          semester: state.selectedSemester,
+          depth: state.historyDepth
+        },
+        "",
+        `#grade-${gradeObj.grade}`
+      );
+    }
+  }
+
+  function showChatScreen(gradeNum, unitId, options) {
+    const opts = options || {};
+    const gradeObj = getGradeObj(gradeNum);
+    const unitObj = getUnitObj(gradeNum, unitId);
+    if (!gradeObj || !unitObj) return;
+
+    stopAllAudioAndMic();
+    closeSummaryModal();
+
+    state.selectedGrade = gradeObj.grade;
+    state.selectedSemester = unitObj.semester || 1;
+    state.selectedUnitId = unitObj.id;
+
+    if (opts.pushHistory && window.history && window.history.pushState) {
+      state.historyDepth += 1;
+      window.history.pushState(
+        {
+          screen: "chat",
+          grade: gradeObj.grade,
+          unitId: unitObj.id,
+          depth: state.historyDepth
+        },
+        "",
+        `#${unitObj.id}`
+      );
+    }
+
+    switchVisibleScreen("chat", opts.direction || "forward");
+    startUnitConversation(gradeObj, unitObj);
+  }
+
+  function navigateBackFromUnit() {
+    stopAllAudioAndMic();
+    if (state.historyDepth > 0 && window.history) {
+      window.history.back();
+    } else {
+      showGradeScreen({ replaceHistory: true, direction: "back" });
+    }
+  }
+
+  function navigateBackFromChat() {
+    stopAllAudioAndMic();
+    closeSummaryModal();
+    if (state.historyDepth > 0 && window.history) {
+      window.history.back();
+    } else {
+      showUnitScreen(state.selectedGrade, {
+        replaceHistory: true,
+        direction: "back",
+        resetSemester: false
+      });
+    }
+  }
+
+  function handlePopState(event) {
+    stopAllAudioAndMic();
+    closeSummaryModal();
+
+    const st = (event && event.state) || { screen: "grade", depth: 0 };
+    const nextDepth = typeof st.depth === "number" ? st.depth : 0;
+    const dir = nextDepth <= state.historyDepth ? "back" : "forward";
+    state.historyDepth = nextDepth;
+
+    if (st.screen === "chat" && st.grade && st.unitId) {
+      showChatScreen(st.grade, st.unitId, { pushHistory: false, direction: dir });
+    } else if (st.screen === "unit" && st.grade) {
+      if (st.semester === 1 || st.semester === 2) {
+        state.selectedSemester = st.semester;
+      }
+      showUnitScreen(st.grade, {
+        pushHistory: false,
+        direction: dir,
+        resetSemester: false
+      });
+    } else {
+      showGradeScreen({ replaceHistory: false, direction: "back" });
+    }
+  }
+
+  // ==================== MÀN 1: RENDER 4 KHỐI LỚP ====================
+
+  function renderGradeCards() {
+    const data = getSgkData();
+    els.gradeGrid.innerHTML = "";
+
+    GRADES_ORDER.forEach(function (gradeNum) {
+      const gradeObj = data[gradeNum];
+      if (!gradeObj) return;
+
+      const unitCount = Array.isArray(gradeObj.units) ? gradeObj.units.length : 12;
+
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "topic-card" + (isSelected ? " is-selected" : "");
-      card.setAttribute("role", "radio");
-      card.setAttribute("aria-checked", isSelected ? "true" : "false");
-      card.dataset.topicId = topic.id;
+      card.className = "grade-card";
+      card.dataset.grade = String(gradeNum);
 
-      const emojiBox = document.createElement("div");
-      emojiBox.className = "topic-emoji";
-      emojiBox.setAttribute("aria-hidden", "true");
-      emojiBox.textContent = topic.emoji;
+      const topRow = document.createElement("div");
+      topRow.className = "grade-card-top";
 
-      const titleEl = document.createElement("div");
-      titleEl.className = "topic-title";
-      titleEl.textContent = topic.title;
+      const bigNum = document.createElement("span");
+      bigNum.className = "grade-big-num";
+      bigNum.textContent = String(gradeNum);
 
-      const enEl = document.createElement("div");
-      enEl.className = "topic-en";
-      enEl.textContent = topic.englishTitle;
+      const levelTag = document.createElement("span");
+      levelTag.className = "level-tag";
+      levelTag.textContent = gradeObj.level || "A1";
 
-      const descEl = document.createElement("p");
-      descEl.className = "topic-desc";
-      descEl.textContent = topic.desc;
+      topRow.appendChild(bigNum);
+      topRow.appendChild(levelTag);
 
-      const checkEl = document.createElement("span");
-      checkEl.className = "check-circle";
-      checkEl.setAttribute("aria-hidden", "true");
-      checkEl.textContent = "✓";
+      const title = document.createElement("div");
+      title.className = "grade-card-title";
+      title.textContent = gradeObj.label;
 
-      card.appendChild(emojiBox);
-      card.appendChild(titleEl);
-      card.appendChild(enEl);
-      card.appendChild(descEl);
-      card.appendChild(checkEl);
+      const meta = document.createElement("div");
+      meta.className = "grade-card-meta";
+      meta.textContent = `${unitCount} Unit · Học kỳ 1 & 2`;
+
+      card.appendChild(topRow);
+      card.appendChild(title);
+      card.appendChild(meta);
 
       card.addEventListener("click", function () {
-        selectTopic(topic.id);
+        showUnitScreen(gradeNum, {
+          pushHistory: true,
+          direction: "forward",
+          resetSemester: true
+        });
       });
 
-      els.topicGrid.appendChild(card);
+      els.gradeGrid.appendChild(card);
     });
   }
 
-  function selectLevel(levelId) {
-    state.selectedLevelId = levelId;
-    const cards = els.levelGrid.querySelectorAll(".level-card");
-    cards.forEach((card) => {
-      const active = card.dataset.levelId === levelId;
-      card.classList.toggle("is-selected", active);
-      card.setAttribute("aria-checked", active ? "true" : "false");
+  // ==================== MÀN 2: RENDER HỌC KỲ & 6 UNIT ====================
+
+  function updateSemesterTabUI() {
+    const isSem1 = state.selectedSemester === 1;
+    els.tabSem1.classList.toggle("is-active", isSem1);
+    els.tabSem1.setAttribute("aria-selected", isSem1 ? "true" : "false");
+    els.tabSem2.classList.toggle("is-active", !isSem1);
+    els.tabSem2.setAttribute("aria-selected", !isSem1 ? "true" : "false");
+  }
+
+  function renderUnitCards() {
+    const gradeObj = getGradeObj(state.selectedGrade);
+    els.unitGrid.innerHTML = "";
+    if (!gradeObj || !Array.isArray(gradeObj.units)) return;
+
+    const units = gradeObj.units.filter(function (u) {
+      return Number(u.semester) === Number(state.selectedSemester);
+    });
+
+    units.forEach(function (unit) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "unit-card";
+      card.dataset.unitId = unit.id;
+
+      const numBox = document.createElement("div");
+      numBox.className = "unit-num-box";
+      numBox.textContent = String(unit.number).padStart(2, "0");
+
+      const textWrap = document.createElement("div");
+      textWrap.className = "unit-card-text";
+
+      const titleEl = document.createElement("div");
+      titleEl.className = "unit-card-title";
+      titleEl.textContent = unit.title;
+
+      const viEl = document.createElement("div");
+      viEl.className = "unit-card-vi";
+      viEl.textContent = unit.titleVi;
+
+      textWrap.appendChild(titleEl);
+      textWrap.appendChild(viEl);
+
+      card.appendChild(numBox);
+      card.appendChild(textWrap);
+
+      card.addEventListener("click", function () {
+        showChatScreen(gradeObj.grade, unit.id, {
+          pushHistory: true,
+          direction: "forward"
+        });
+      });
+
+      els.unitGrid.appendChild(card);
     });
   }
 
-  function selectTopic(topicId) {
-    state.selectedTopicId = topicId;
-    const cards = els.topicGrid.querySelectorAll(".topic-card");
-    cards.forEach((card) => {
-      const active = card.dataset.topicId === topicId;
-      card.classList.toggle("is-selected", active);
-      card.setAttribute("aria-checked", active ? "true" : "false");
-    });
+  // ==================== MÀN 3: TỪ KHÓA UNIT, TIẾN ĐỘ & HINTS ====================
+
+  function setUnitKeywordsExpanded(expanded) {
+    state.keywordsExpanded = Boolean(expanded);
+    els.unitKeywordsPanel.classList.toggle("is-hidden", !state.keywordsExpanded);
+    els.toggleUnitKeywordsBtn.classList.toggle("is-open", state.keywordsExpanded);
+    els.toggleUnitKeywordsBtn.setAttribute(
+      "aria-expanded",
+      state.keywordsExpanded ? "true" : "false"
+    );
   }
 
-  // ==================== TIẾN ĐỘ 8 NGÔI SAO & HINTS ====================
+  function renderUnitKeywords(unitObj) {
+    els.unitVocabList.innerHTML = "";
+    els.unitGrammarList.innerHTML = "";
+    els.unitEverydayList.innerHTML = "";
+
+    const vocab = Array.isArray(unitObj.vocab) ? unitObj.vocab : [];
+    vocab.forEach(function (word) {
+      const span = document.createElement("span");
+      span.className = "vocab-tag";
+      span.textContent = word;
+      els.unitVocabList.appendChild(span);
+    });
+
+    const grammar = Array.isArray(unitObj.grammar) ? unitObj.grammar : [];
+    grammar.forEach(function (item) {
+      const li = document.createElement("li");
+      li.textContent = item;
+      els.unitGrammarList.appendChild(li);
+    });
+
+    const everyday = Array.isArray(unitObj.everydayEnglish) ? unitObj.everydayEnglish : [];
+    everyday.forEach(function (phrase) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "everyday-chip";
+      btn.title = "Bấm để chèn nhanh mẫu câu vào ô nhập";
+      btn.textContent = `“${phrase}”`;
+      btn.addEventListener("click", function () {
+        if (state.isBusy) return;
+        const cleanPhrase = phrase.replace(/\.\.\./g, "").trim();
+        els.studentInput.value = cleanPhrase;
+        autoResizeTextarea();
+        els.studentInput.focus();
+      });
+      els.unitEverydayList.appendChild(btn);
+    });
+  }
 
   function initStarsTrack() {
-    els.starsTrack.innerHTML = "";
-    for (let i = 1; i <= MAX_TURNS; i++) {
-      const star = document.createElement("span");
-      star.className = "star-item";
-      star.dataset.starIndex = String(i);
-      star.textContent = "★";
-      els.starsTrack.appendChild(star);
-    }
     updateProgressUI();
   }
 
   function updateProgressUI() {
     const capped = Math.min(state.completedTurns, MAX_TURNS);
-    els.turnCounterText.textContent = `${capped} / ${MAX_TURNS} lượt`;
-    const stars = els.starsTrack.querySelectorAll(".star-item");
-    stars.forEach((star, idx) => {
-      star.classList.toggle("is-earned", idx < capped);
-    });
+    const pct = Math.round((capped / MAX_TURNS) * 100);
+    els.turnCounterText.textContent = `${capped}/${MAX_TURNS}`;
+    if (els.progressBarFill) {
+      els.progressBarFill.style.width = `${pct}%`;
+    }
+    if (els.starsTrack) {
+      els.starsTrack.setAttribute("aria-valuenow", String(capped));
+    }
   }
 
   function setHintsExpanded(expanded) {
     state.hintsExpanded = Boolean(expanded);
     els.hintsDrawer.classList.toggle("is-hidden", !state.hintsExpanded);
     els.toggleHintsBtn.setAttribute("aria-expanded", state.hintsExpanded ? "true" : "false");
-    els.hintsChevron.textContent = state.hintsExpanded ? "▴ Ẩn gợi ý" : "▾ Hiện gợi ý";
+    els.hintsChevron.textContent = state.hintsExpanded ? "Ẩn" : "Hiện";
   }
 
   function renderHints(hintsArray) {
-    state.currentHints = Array.isArray(hintsArray) ? hintsArray.slice(0, 2) : [];
+    state.currentHints = Array.isArray(hintsArray) ? hintsArray.slice(0, 3) : [];
     els.hintsList.innerHTML = "";
 
     if (state.currentHints.length === 0) {
       const emptyNote = document.createElement("div");
-      emptyNote.className = "hints-tip";
-      emptyNote.textContent = "Gợi ý sẽ xuất hiện ngay sau khi Talkie đặt câu hỏi.";
+      emptyNote.className = "hints-empty-note";
+      emptyNote.textContent = "Gợi ý sẽ hiển thị sau câu hỏi của Talkie.";
       els.hintsList.appendChild(emptyNote);
       return;
     }
 
-    state.currentHints.forEach((hintText) => {
+    state.currentHints.forEach(function (hintText) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "hint-chip";
-
-      const spanText = document.createElement("span");
-      spanText.textContent = `“${hintText}”`;
-
-      const useTag = document.createElement("span");
-      useTag.className = "hint-use-tag";
-      useTag.textContent = "+ Điền mẫu";
-
-      btn.appendChild(spanText);
-      btn.appendChild(useTag);
+      btn.textContent = hintText;
 
       btn.addEventListener("click", function () {
+        if (state.isBusy) return;
         els.studentInput.value = hintText;
         autoResizeTextarea();
         els.studentInput.focus();
@@ -298,7 +540,7 @@
   // ==================== BONG BÓNG TIN NHẮN & TYPING ====================
 
   function scrollToBottom() {
-    requestAnimationFrame(() => {
+    requestAnimationFrame(function () {
       els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
     });
   }
@@ -307,14 +549,9 @@
     const row = document.createElement("div");
     row.className = "msg-row is-bot typing-row";
 
-    const avatar = document.createElement("div");
-    avatar.className = "bot-avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = "🌞";
-
     const box = document.createElement("div");
     box.className = "typing-indicator";
-    box.setAttribute("aria-label", "Gia sư Talkie đang soạn phản hồi");
+    box.setAttribute("aria-label", "Talkie đang nhập tin nhắn");
 
     for (let i = 0; i < 3; i++) {
       const dot = document.createElement("span");
@@ -322,17 +559,10 @@
       box.appendChild(dot);
     }
 
-    row.appendChild(avatar);
     row.appendChild(box);
     return row;
   }
 
-  /**
-   * Tạo bong bóng tin nhắn của Bot kèm:
-   * - Nút Loa phát âm tiếng Anh (speechSynthesis)
-   * - Nút chọn nhanh tốc độ 0.8x (chậm) và 1.0x (bình thường)
-   * - Nút "Xem dịch" để ẩn/hiện bản dịch tiếng Việt ngay bên dưới
-   */
   function appendBotMessage({ reply, translation }) {
     state.botMsgSeq += 1;
     const messageId = `bot-msg-${state.sessionToken}-${state.botMsgSeq}`;
@@ -340,14 +570,6 @@
 
     const row = document.createElement("div");
     row.className = "msg-row is-bot";
-
-    const avatar = document.createElement("div");
-    avatar.className = "bot-avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = "🌞";
-
-    const wrap = document.createElement("div");
-    wrap.className = "bot-bubble-wrap";
 
     const bubble = document.createElement("div");
     bubble.className = "bot-bubble";
@@ -357,7 +579,6 @@
     englishP.textContent = reply;
     bubble.appendChild(englishP);
 
-    // Thanh điều khiển âm thanh & dịch
     const controls = document.createElement("div");
     controls.className = "bot-controls";
 
@@ -365,29 +586,31 @@
     speakBtn.type = "button";
     speakBtn.className = "speak-btn";
     speakBtn.dataset.speechId = messageId;
-    speakBtn.innerHTML = '<span aria-hidden="true">🔊</span> <span class="speak-label">Nghe</span>';
+    speakBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg><span class="speak-label">Nghe</span>';
 
-    // Cụm chọn tốc độ 0.8x | 1.0x
     const speedSwitch = document.createElement("div");
     speedSwitch.className = "speed-switch";
     speedSwitch.setAttribute("role", "group");
     speedSwitch.setAttribute("aria-label", "Chọn tốc độ đọc tiếng Anh");
 
+    const slowRate = window.ReflexSpeech.SLOW_SPEECH_RATE || 0.89;
+    const normalRate = window.ReflexSpeech.NORMAL_SPEECH_RATE || 1.0;
+
     const btnSlow = document.createElement("button");
     btnSlow.type = "button";
-    btnSlow.className = "speed-option-btn" + (messageRate === 0.8 ? " is-active" : "");
-    btnSlow.textContent = "0.8x";
-    btnSlow.title = "Đọc chậm (0.8x) dễ nghe";
+    btnSlow.className = "speed-option-btn" + (messageRate < 1 ? " is-active" : "");
+    btnSlow.textContent = "0.9x";
+    btnSlow.title = "Đọc chậm mượt (0.9x)";
 
     const btnNormal = document.createElement("button");
     btnNormal.type = "button";
-    btnNormal.className = "speed-option-btn" + (messageRate === 1.0 ? " is-active" : "");
+    btnNormal.className = "speed-option-btn" + (messageRate >= 1 ? " is-active" : "");
     btnNormal.textContent = "1.0x";
     btnNormal.title = "Đọc tốc độ bình thường (1.0x)";
 
     function triggerSpeak(forceRestart) {
-      // Xóa trạng thái is-speaking trên mọi nút khác
-      document.querySelectorAll(".speak-btn.is-speaking").forEach((el) => {
+      document.querySelectorAll(".speak-btn.is-speaking").forEach(function (el) {
         if (el !== speakBtn) {
           el.classList.remove("is-speaking");
           const lbl = el.querySelector(".speak-label");
@@ -403,7 +626,7 @@
         onStart: function () {
           speakBtn.classList.add("is-speaking");
           const lbl = speakBtn.querySelector(".speak-label");
-          if (lbl) lbl.textContent = "Đang đọc...";
+          if (lbl) lbl.textContent = "Đang đọc";
         },
         onEnd: function () {
           speakBtn.classList.remove("is-speaking");
@@ -421,17 +644,16 @@
     });
 
     btnSlow.addEventListener("click", function () {
-      messageRate = 0.8;
-      state.preferredSpeechRate = 0.8;
+      messageRate = slowRate;
+      state.preferredSpeechRate = slowRate;
       btnSlow.classList.add("is-active");
       btnNormal.classList.remove("is-active");
-      // Phát luôn ở tốc độ 0.8x để học sinh nghe rõ ngay khi bấm
       triggerSpeak(true);
     });
 
     btnNormal.addEventListener("click", function () {
-      messageRate = 1.0;
-      state.preferredSpeechRate = 1.0;
+      messageRate = normalRate;
+      state.preferredSpeechRate = normalRate;
       btnNormal.classList.add("is-active");
       btnSlow.classList.remove("is-active");
       if (window.ReflexSpeech.getActiveSpeechId() === messageId) {
@@ -445,12 +667,11 @@
     controls.appendChild(speakBtn);
     controls.appendChild(speedSwitch);
 
-    // Nút Xem dịch tiếng Việt
     if (translation) {
       const transBtn = document.createElement("button");
       transBtn.type = "button";
       transBtn.className = "translate-toggle-btn";
-      transBtn.textContent = "🌐 Xem dịch";
+      transBtn.textContent = "Xem dịch";
 
       const transBox = document.createElement("div");
       transBox.className = "bot-translation-box is-hidden";
@@ -459,7 +680,7 @@
       transBtn.addEventListener("click", function () {
         const isHidden = transBox.classList.toggle("is-hidden");
         transBtn.classList.toggle("is-open", !isHidden);
-        transBtn.textContent = isHidden ? "🌐 Xem dịch" : "🌐 Ẩn dịch";
+        transBtn.textContent = isHidden ? "Xem dịch" : "Ẩn dịch";
         if (!isHidden) {
           scrollToBottom();
         }
@@ -472,39 +693,39 @@
       bubble.appendChild(controls);
     }
 
-    wrap.appendChild(bubble);
-    row.appendChild(avatar);
-    row.appendChild(wrap);
+    row.appendChild(bubble);
     els.chatMessages.appendChild(row);
     scrollToBottom();
 
-    // Tự động đọc câu tiếng Anh mới của Talkie nếu nút gạt "Tự động đọc" đang BẬT
     if (state.autoReadEnabled) {
       triggerSpeak(true);
     }
   }
 
   /**
-   * Tạo bong bóng tin nhắn của Học sinh + Hộp màu pastel "Góc góp ý của gia sư" ngay bên dưới.
+   * Tạo bong bóng tin nhắn của Học sinh.
+   * - Khi đang gửi audio: hiển thị gọn "Sending..." với hiệu ứng mờ nhẹ (.is-sending), không hiện chữ tiếng Việt chờ.
+   * - Chỉ hiện hộp góp ý nhỏ bên dưới khi có gợi ý sửa ngắn gọn từ Talkie.
    */
-  function appendStudentMessage(studentText) {
+  function appendStudentMessage(initialText, options) {
+    const isSendingPlaceholder = Boolean(options && options.isSending);
+
     const row = document.createElement("div");
     row.className = "msg-row is-student";
 
     const bubble = document.createElement("div");
-    bubble.className = "student-bubble";
-    bubble.textContent = studentText;
+    bubble.className = "student-bubble" + (isSendingPlaceholder ? " is-sending" : "");
+    bubble.textContent = initialText;
 
     const feedbackBox = document.createElement("div");
-    feedbackBox.className = "tutor-feedback-box is-pending";
+    feedbackBox.className = "tutor-feedback-box is-hidden";
 
     const feedbackTitle = document.createElement("div");
     feedbackTitle.className = "tutor-feedback-title";
-    feedbackTitle.textContent = "✨ Góc góp ý của gia sư";
+    feedbackTitle.textContent = "Gợi ý nhanh";
 
     const feedbackContent = document.createElement("p");
     feedbackContent.className = "tutor-feedback-content";
-    feedbackContent.textContent = "Đang xem và nhận xét câu tiếng Anh của bạn...";
 
     feedbackBox.appendChild(feedbackTitle);
     feedbackBox.appendChild(feedbackContent);
@@ -516,11 +737,19 @@
 
     return {
       row,
+      updateStudentText: function (newText) {
+        bubble.classList.remove("is-sending");
+        bubble.textContent = newText;
+        scrollToBottom();
+      },
       updateFeedback: function (feedbackText) {
-        feedbackBox.classList.remove("is-pending");
-        feedbackContent.textContent =
-          feedbackText ||
-          "🌟 Tuyệt lắm! Bạn đã phản xạ đúng ngữ cảnh, hãy tiếp tục phát huy nhé!";
+        const trimmed = (feedbackText || "").trim();
+        if (trimmed) {
+          feedbackContent.textContent = trimmed;
+          feedbackBox.classList.remove("is-hidden");
+        } else {
+          feedbackBox.classList.add("is-hidden");
+        }
         scrollToBottom();
       }
     };
@@ -532,6 +761,7 @@
     state.isBusy = Boolean(busy);
     els.sendBtn.disabled = state.isBusy;
     els.studentInput.disabled = state.isBusy;
+    els.micBtn.disabled = state.isBusy;
   }
 
   function showChatError(message, retryCallback) {
@@ -546,100 +776,83 @@
     els.chatErrorBanner.classList.add("is-hidden");
   }
 
-  // ==================== LUỒNG PHIÊN HỘI THOẠI ====================
+  // ==================== LUỒNG HỘI THOẠI THEO UNIT SGK ====================
 
-  function startNewSession() {
-    window.ReflexSpeech.stopSpeaking();
-    window.ReflexSpeech.stopListening();
-
-    const level = getSelectedLevel();
-    const topic = getSelectedTopic();
-
+  function startUnitConversation(gradeObj, unitObj) {
     state.sessionToken += 1;
     state.completedTurns = 0;
-    state.apiContents = [];
     state.reviewItems = [];
-    state.currentHints = [];
     state.botMsgSeq = 0;
     state.autoSummaryOpenedForSession = false;
-    state.systemInstruction = window.ReflexAPI.buildSystemInstruction(level, topic);
+    state.systemInstruction = window.ReflexAPI.buildSystemInstruction(gradeObj, unitObj);
 
-    // Cập nhật giao diện Header phòng chat
-    els.activeTopicBadge.textContent = `${topic.emoji} ${topic.title}`;
-    els.activeLevelBadge.textContent = level.badge;
+    // Khởi tạo ngữ cảnh mở đầu sạch (chỉ chứa chữ, luân phiên user -> model)
+    const contextSeed = `[START_UNIT] Lớp ${gradeObj.grade} (${gradeObj.level}) • Unit ${unitObj.number}: ${unitObj.title} (${unitObj.titleVi}). Bối cảnh: ${unitObj.roleplay}`;
+    state.apiContents = [
+      { role: "user", parts: [{ text: contextSeed }] },
+      { role: "model", parts: [{ text: unitObj.openingQuestion }] }
+    ];
+
+    // Tiêu đề: "Lớp X · Unit Y"
+    els.activeUnitTitle.textContent = `Lớp ${gradeObj.grade} · Unit ${unitObj.number}`;
+    els.activeUnitTitle.title = `Lớp ${gradeObj.grade} · Unit ${unitObj.number}: ${unitObj.title}`;
+    if (els.headerContext) {
+      els.headerContext.textContent = `Unit ${String(unitObj.number).padStart(2, "0")} · ${unitObj.title}`;
+    }
+    renderUnitKeywords(unitObj);
+    setUnitKeywordsExpanded(false);
+
     els.chatMessages.innerHTML = "";
     els.studentInput.value = "";
     autoResizeTextarea();
     hideChatError();
+    setBusyState(false);
     setHintsExpanded(false);
-    renderHints([]);
     initStarsTrack();
-
-    // Chuyển màn hình
-    els.setupScreen.classList.add("is-hidden");
-    els.chatScreen.classList.remove("is-hidden");
-
-    // Kiểm tra hỗ trợ Micro để hiển thị thông báo nhẹ nếu cần
     checkInitialMicrophoneSupport();
 
-    // Gọi lượt mở đầu của Bot
-    requestBotOpeningTurn(state.sessionToken, level, topic);
+    // Bắt đầu hội thoại ngay lập tức bằng unit.openingQuestion & unit.starterHints
+    appendBotMessage({
+      reply: unitObj.openingQuestion,
+      translation: ""
+    });
+    renderHints(unitObj.starterHints || []);
   }
 
-  async function requestBotOpeningTurn(token, level, topic) {
-    hideChatError();
-    setBusyState(true);
+  function commitSuccessfulTurn(currentToken, studentText, result, studentMsgHandle) {
+    const cleanFeedback = (result.feedback || "").trim();
+    studentMsgHandle.updateFeedback(cleanFeedback);
 
-    const typingRow = createTypingIndicatorRow();
-    els.chatMessages.appendChild(typingRow);
-    scrollToBottom();
+    // Chỉ lưu phần chữ (transcript/studentText và reply) vào lịch sử
+    state.apiContents.push(
+      { role: "user", parts: [{ text: studentText }] },
+      { role: "model", parts: [{ text: result.reply }] }
+    );
 
-    const startTriggerText = `[START_SESSION] Bạn là Talkie. Hãy mở đầu cuộc trò chuyện nhập vai chủ đề "${topic.title}" (${topic.englishTitle}) ở trình độ "${level.name}" bằng 1 lời chào ngắn gọn, tươi vui (tự xưng là Talkie) và 1 câu hỏi mở đầu tiên đúng chủ đề. Đặt trường "feedback" là chuỗi rỗng "".`;
+    state.completedTurns += 1;
+    state.reviewItems.push({
+      turnNumber: state.completedTurns,
+      studentText: studentText,
+      feedback: cleanFeedback || "✓ Câu trả lời tự nhiên, đúng ngữ cảnh bài học."
+    });
+    updateProgressUI();
 
-    const initialContents = [
-      {
-        role: "user",
-        parts: [{ text: startTriggerText }]
-      }
-    ];
+    els.studentInput.value = "";
+    autoResizeTextarea();
 
-    try {
-      const result = await window.ReflexAPI.sendChatTurn({
-        systemInstruction: state.systemInstruction,
-        contents: initialContents
-      });
+    appendBotMessage({
+      reply: result.reply,
+      translation: result.translation
+    });
+    renderHints(result.hints);
 
-      if (token !== state.sessionToken) return;
-
-      typingRow.remove();
-
-      state.apiContents.push(
-        { role: "user", parts: [{ text: startTriggerText }] },
-        { role: "model", parts: [{ text: JSON.stringify(result) }] }
-      );
-
-      appendBotMessage({
-        reply: result.reply,
-        translation: result.translation
-      });
-
-      renderHints(result.hints);
-    } catch (err) {
-      if (token !== state.sessionToken) return;
-      typingRow.remove();
-      console.error("[Talkie] Lỗi mở đầu phiên trò chuyện:", err);
-      const safeMsg =
-        err && err.isUserFriendly
-          ? err.message
-          : "Talkie đang gặp trục trặc nhỏ. Bạn bấm Thử lại giúp mình nhé.";
-      showChatError(safeMsg, function () {
-        requestBotOpeningTurn(token, level, topic);
-      });
-    } finally {
-      if (token === state.sessionToken) {
-        setBusyState(false);
-        els.studentInput.focus();
-      }
+    if (state.completedTurns >= MAX_TURNS && !state.autoSummaryOpenedForSession) {
+      state.autoSummaryOpenedForSession = true;
+      setTimeout(function () {
+        if (currentToken === state.sessionToken) {
+          openSummaryModal();
+        }
+      }, 1450);
     }
   }
 
@@ -647,7 +860,6 @@
     const studentText = (rawText || "").trim();
     if (!studentText || state.isBusy) return;
 
-    // Dừng ngay Micro (hủy mọi kết quả trễ) và xóa trắng ô nhập liệu ngay khi bấm Gửi / Enter
     window.ReflexSpeech.stopListening({ discardPending: true });
     window.ReflexSpeech.stopSpeaking();
     hideChatError();
@@ -658,7 +870,7 @@
     els.studentInput.value = "";
     autoResizeTextarea();
 
-    const studentMsgHandle = appendStudentMessage(studentText);
+    const studentMsgHandle = appendStudentMessage(studentText, { isSending: false });
     const typingRow = createTypingIndicatorRow();
     els.chatMessages.appendChild(typingRow);
     scrollToBottom();
@@ -679,53 +891,11 @@
       if (currentToken !== state.sessionToken) return;
 
       typingRow.remove();
-
-      // Lưu chính thức vào lịch sử hội thoại
-      state.apiContents.push(
-        { role: "user", parts: [{ text: studentText }] },
-        { role: "model", parts: [{ text: JSON.stringify(result) }] }
-      );
-
-      const finalFeedback =
-        result.feedback ||
-        "🌟 Tuyệt lắm! Câu trả lời của bạn rất đúng ngữ cảnh.";
-
-      studentMsgHandle.updateFeedback(finalFeedback);
-
-      // Ghi nhận vào sổ tay ôn tập cuối phiên
-      state.completedTurns += 1;
-      state.reviewItems.push({
-        turnNumber: state.completedTurns,
-        studentText: studentText,
-        feedback: finalFeedback
-      });
-      updateProgressUI();
-
-      // Đảm bảo micro đã tắt và ô nhập trống hoàn toàn sau khi gửi thành công
       window.ReflexSpeech.stopListening({ discardPending: true });
-      els.studentInput.value = "";
-      autoResizeTextarea();
-
-      // Hiển thị phản hồi tiếp theo của Bot & cập nhật Hints
-      appendBotMessage({
-        reply: result.reply,
-        translation: result.translation
-      });
-      renderHints(result.hints);
-
-      // Khi hoàn thành đủ 8 lượt mục tiêu -> tự mở bảng tổng kết để học sinh ôn tập
-      if (state.completedTurns >= MAX_TURNS && !state.autoSummaryOpenedForSession) {
-        state.autoSummaryOpenedForSession = true;
-        setTimeout(() => {
-          if (currentToken === state.sessionToken) {
-            openSummaryModal();
-          }
-        }, 1450);
-      }
+      commitSuccessfulTurn(currentToken, studentText, result, studentMsgHandle);
     } catch (err) {
       if (currentToken !== state.sessionToken) return;
       typingRow.remove();
-      // Xóa bong bóng tạm để không bị trùng khi thử lại và trả lại chữ vào ô nhập
       studentMsgHandle.row.remove();
       if (!els.studentInput.value.trim()) {
         els.studentInput.value = studentText;
@@ -748,41 +918,95 @@
     }
   }
 
-  function returnToSetupScreen() {
+  /**
+   * Gửi đoạn ghi âm giọng nói với bong bóng tạm "Sending..." gọn gàng (không hiện câu chờ tiếng Việt).
+   */
+  async function submitStudentAudioTurn({ audioBase64, mimeType, durationSec }) {
+    if (!audioBase64 || state.isBusy) return;
+
     window.ReflexSpeech.stopSpeaking();
-    window.ReflexSpeech.stopListening();
-    state.sessionToken += 1;
-    state.isBusy = false;
-    closeSummaryModal();
-    els.chatScreen.classList.add("is-hidden");
-    els.setupScreen.classList.remove("is-hidden");
+    hideChatError();
+
+    const currentToken = state.sessionToken;
+    const gradeObj = getGradeObj(state.selectedGrade);
+    const unitObj = getUnitObj(state.selectedGrade, state.selectedUnitId);
+
+    setBusyState(true);
+    showSpeechNotice("", "");
+
+    const sendingLabel =
+      (window.ReflexSpeech && window.ReflexSpeech.VOICE_SENDING_LABEL) || "Sending...";
+    const studentMsgHandle = appendStudentMessage(sendingLabel, { isSending: true });
+    const typingRow = createTypingIndicatorRow();
+    els.chatMessages.appendChild(typingRow);
+    scrollToBottom();
+
+    try {
+      const result = await window.ReflexAPI.sendAudioTurn({
+        systemInstruction: state.systemInstruction,
+        historyContents: state.apiContents,
+        audioBase64: audioBase64,
+        mimeType: mimeType,
+        gradeInfo: gradeObj,
+        unitInfo: unitObj
+      });
+
+      if (currentToken !== state.sessionToken) return;
+
+      typingRow.remove();
+
+      const recognizedTranscript =
+        result.transcript && result.transcript.trim()
+          ? result.transcript.trim()
+          : "(Voice message)";
+
+      studentMsgHandle.updateStudentText(recognizedTranscript);
+      commitSuccessfulTurn(currentToken, recognizedTranscript, result, studentMsgHandle);
+    } catch (err) {
+      if (currentToken !== state.sessionToken) return;
+      typingRow.remove();
+      studentMsgHandle.row.remove();
+      console.error("[Talkie] Lỗi gửi giọng nói:", err);
+      const safeMsg =
+        err && err.isUserFriendly
+          ? err.message
+          : "Talkie đang gặp trục trặc nhỏ. Bạn bấm Thử lại giúp mình nhé.";
+      showChatError(safeMsg, function () {
+        submitStudentAudioTurn({ audioBase64, mimeType, durationSec });
+      });
+    } finally {
+      if (currentToken === state.sessionToken) {
+        setBusyState(false);
+        els.studentInput.focus();
+      }
+    }
   }
 
   // ==================== BẢNG TỔNG KẾT PHIÊN HỌC ====================
 
   function openSummaryModal() {
-    window.ReflexSpeech.stopSpeaking();
-    window.ReflexSpeech.stopListening();
+    stopAllAudioAndMic();
 
-    const topic = getSelectedTopic();
-    const level = getSelectedLevel();
+    const gradeObj = getGradeObj(state.selectedGrade);
+    const unitObj = getUnitObj(state.selectedGrade, state.selectedUnitId);
     const completed = state.completedTurns;
 
-    els.summaryTopicName.textContent = `${topic.emoji} ${topic.title}`;
-    els.summaryLevelName.textContent = level.name;
-    els.summaryTurnScore.textContent = `${Math.min(completed, MAX_TURNS)} / ${MAX_TURNS} ⭐`;
+    els.summaryTopicName.textContent = unitObj
+      ? `Unit ${String(unitObj.number).padStart(2, "0")}: ${unitObj.title}`
+      : "—";
+    els.summaryLevelName.textContent = gradeObj
+      ? `${gradeObj.label} (${gradeObj.level})`
+      : "—";
+    els.summaryTurnScore.textContent = `${Math.min(completed, MAX_TURNS)}/${MAX_TURNS}`;
 
     if (completed >= MAX_TURNS) {
-      els.summaryTrophy.textContent = "🏆";
       els.summarySubtitle.textContent =
-        "Xuất sắc! Bạn đã hoàn thành trọn vẹn mục tiêu 8 lượt phản xạ tiếng Anh hôm nay!";
+        "Hoàn thành trọn vẹn 8/8 lượt hội thoại cùng Talkie!";
     } else if (completed > 0) {
-      els.summaryTrophy.textContent = "🌟";
-      els.summarySubtitle.textContent = `Bạn đã hoàn thành ${completed} lượt phản xạ. Cùng ôn lại các góp ý của gia sư Talkie nhé!`;
+      els.summarySubtitle.textContent = `Bạn đã nói ${completed}/${MAX_TURNS} lượt trong bài này.`;
     } else {
-      els.summaryTrophy.textContent = "📒";
       els.summarySubtitle.textContent =
-        "Bạn chưa gửi câu trả lời nào trong phiên này. Hãy thử nói hoặc chọn một chủ đề khác nhé!";
+        "Bạn chưa gửi câu trả lời nào trong bài này.";
     }
 
     els.summaryReviewList.innerHTML = "";
@@ -791,20 +1015,20 @@
       const emptyBox = document.createElement("div");
       emptyBox.className = "empty-review-box";
       emptyBox.textContent =
-        "Chưa có câu trả lời nào được ghi nhận trong phiên này. Đừng ngại bấm Gợi ý (Hints) hoặc Micro 🎤 để bắt đầu nói nhé!";
+        "Chưa có lượt hội thoại nào trong phiên này. Bấm Gợi ý trả lời hoặc nút Micro để bắt đầu nói nhé.";
       els.summaryReviewList.appendChild(emptyBox);
     } else {
-      state.reviewItems.forEach((item) => {
+      state.reviewItems.forEach(function (item) {
         const card = document.createElement("div");
         card.className = "review-card";
 
         const tag = document.createElement("span");
         tag.className = "review-turn-tag";
-        tag.textContent = `Lượt ${item.turnNumber}`;
+        tag.textContent = `Lượt ${String(item.turnNumber).padStart(2, "0")}`;
 
         const studentLine = document.createElement("p");
         studentLine.className = "review-student-line";
-        studentLine.textContent = `🗣️ Bạn nói: “${item.studentText}”`;
+        studentLine.textContent = `“${item.studentText}”`;
 
         const feedbackLine = document.createElement("p");
         feedbackLine.className = "review-feedback-line";
@@ -855,10 +1079,36 @@
     }
   }
 
+  function formatRecordingSeconds(sec) {
+    const safe = Math.max(0, Number(sec) || 0);
+    const mins = Math.floor(safe / 60);
+    const rem = safe % 60;
+    return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
+  }
+
+  function showRecordingNotice(elapsed, maxSec) {
+    els.speechNotice.className = "speech-notice is-listening-notice";
+    els.speechNotice.innerHTML = "";
+
+    const dot = document.createElement("span");
+    dot.className = "rec-dot";
+    dot.setAttribute("aria-hidden", "true");
+
+    const timer = document.createElement("span");
+    timer.className = "rec-timer";
+    timer.textContent = `${formatRecordingSeconds(elapsed)} / ${formatRecordingSeconds(maxSec)}`;
+
+    const label = document.createElement("span");
+    label.textContent = "Đang ghi âm — Bấm lại Micro để dừng và gửi";
+
+    els.speechNotice.appendChild(dot);
+    els.speechNotice.appendChild(timer);
+    els.speechNotice.appendChild(label);
+  }
+
   function handleMicButtonClick() {
     if (state.isBusy) return;
 
-    // Lập tức dừng giọng đọc của Talkie trước khi mở Micro để tránh thu nhầm tiếng Bot
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -876,22 +1126,49 @@
         els.studentInput.value = combinedText;
         autoResizeTextarea();
       },
-      onStateChange: function (listening) {
-        els.micBtn.classList.toggle("is-listening", listening);
-        if (listening) {
+      onTick: function (elapsed, maxSec) {
+        showRecordingNotice(elapsed, maxSec);
+      },
+      onAudioReady: function (audioPayload) {
+        submitStudentAudioTurn({
+          audioBase64: audioPayload.base64,
+          mimeType: audioPayload.mimeType,
+          durationSec: audioPayload.durationSec
+        });
+      },
+      onStateChange: function (active, mode) {
+        els.micBtn.classList.toggle("is-listening", active);
+        els.micBtn.title = active
+          ? mode === "recorder"
+            ? "Bấm để dừng và gửi"
+            : "Bấm để dừng nghe"
+          : "Bấm để nói tiếng Anh";
+
+        if (active && mode === "recorder") {
+          els.sendBtn.disabled = true;
+          showRecordingNotice(0, window.ReflexSpeech.MAX_RECORDING_SECONDS || 20);
+        } else if (active && mode === "webspeech") {
           showSpeechNotice(
-            "🎙️ Talkie đang nghe bạn nói tiếng Anh... Hãy nói tự nhiên rồi bấm Gửi (hoặc bấm lại 🎤 để dừng).",
+            "Đang nghe bạn nói — Nói xong bấm Gửi hoặc bấm lại Micro để dừng.",
             "listening"
           );
-        } else if (
-          els.speechNotice.classList.contains("is-listening-notice")
-        ) {
-          showSpeechNotice("", "");
-          els.studentInput.focus();
+        } else {
+          if (!state.isBusy) {
+            els.sendBtn.disabled = false;
+          }
+          if (els.speechNotice.classList.contains("is-listening-notice")) {
+            showSpeechNotice("", "");
+            if (mode === "webspeech") {
+              els.studentInput.focus();
+            }
+          }
         }
       },
       onError: function (vietnameseMsg) {
-        showSpeechNotice("⚠️ " + vietnameseMsg, "warning");
+        if (!state.isBusy) {
+          els.sendBtn.disabled = false;
+        }
+        showSpeechNotice(vietnameseMsg, "warning");
       }
     });
   }
@@ -906,19 +1183,40 @@
   // ==================== GẮN SỰ KIỆN ====================
 
   function bindEvents() {
-    // Chọn trình độ
-    const levelCards = els.levelGrid.querySelectorAll(".level-card");
-    levelCards.forEach((card) => {
-      card.addEventListener("click", function () {
-        selectLevel(card.dataset.levelId);
+    // Điều hướng lùi giữa các màn
+    els.backToGradeBtn.addEventListener("click", navigateBackFromUnit);
+    els.backToUnitBtn.addEventListener("click", navigateBackFromChat);
+    window.addEventListener("popstate", handlePopState);
+
+    // Chuyển tab Học kỳ 1 / Học kỳ 2 trên Màn 2
+    [els.tabSem1, els.tabSem2].forEach(function (tabBtn) {
+      tabBtn.addEventListener("click", function () {
+        const sem = Number(tabBtn.dataset.semester) === 2 ? 2 : 1;
+        if (state.selectedSemester === sem) return;
+        state.selectedSemester = sem;
+        updateSemesterTabUI();
+        renderUnitCards();
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(
+            {
+              screen: "unit",
+              grade: state.selectedGrade,
+              semester: state.selectedSemester,
+              depth: state.historyDepth
+            },
+            "",
+            `#grade-${state.selectedGrade}`
+          );
+        }
       });
     });
 
-    // Bắt đầu luyện tập
-    els.startChatBtn.addEventListener("click", startNewSession);
+    // Mở rộng / thu gọn khung Từ khóa Unit trên Màn 3
+    els.toggleUnitKeywordsBtn.addEventListener("click", function () {
+      setUnitKeywordsExpanded(!state.keywordsExpanded);
+    });
 
-    // Nút điều hướng trên phòng Chat
-    els.backToSetupBtn.addEventListener("click", returnToSetupScreen);
+    // Nút Tổng kết phiên học
     els.finishSessionBtn.addEventListener("click", openSummaryModal);
 
     // Nút gạt "Tự động đọc" (lưu vào localStorage)
@@ -965,20 +1263,19 @@
       submitStudentTurn(els.studentInput.value);
     });
 
-    // Micro SpeechRecognition
+    // Micro
     els.micBtn.addEventListener("click", handleMicButtonClick);
 
-    // Modal Tổng kết phiên học
+    // Modal Tổng kết
     els.closeSummaryBtn.addEventListener("click", closeSummaryModal);
     els.reviewChatBtn.addEventListener("click", closeSummaryModal);
-    els.newTopicBtn.addEventListener("click", returnToSetupScreen);
+    els.newTopicBtn.addEventListener("click", navigateBackFromChat);
     els.summaryModal.addEventListener("click", function (e) {
       if (e.target === els.summaryModal) {
         closeSummaryModal();
       }
     });
 
-    // Phím Escape đóng modal đang mở
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         if (!els.summaryModal.classList.contains("is-hidden")) {
@@ -989,7 +1286,7 @@
   }
 
   function loadAutoReadPreference() {
-    let enabled = true; // Mặc định BẬT
+    let enabled = true;
     try {
       const saved = localStorage.getItem(AUTO_READ_STORAGE_KEY);
       if (saved === "false") {
@@ -1007,8 +1304,16 @@
   function init() {
     cacheElements();
     loadAutoReadPreference();
-    renderTopicCards();
+    renderGradeCards();
     bindEvents();
+
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(
+        { screen: "grade", depth: 0 },
+        "",
+        window.location.pathname + window.location.search
+      );
+    }
   }
 
   if (document.readyState === "loading") {
