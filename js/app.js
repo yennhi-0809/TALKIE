@@ -12,6 +12,9 @@
   const MIN_TURNS_TO_SCORE = 3;
   const AUTO_READ_STORAGE_KEY = "talkie_auto_read_enabled";
   const THEME_STORAGE_KEY = "talkie-theme";
+  const FLASHCARDS_STORAGE_KEY = "talkie_flashcards_v1";
+  const SGK_VOCAB_STATUS_KEY = "talkie_sgk_vocab_status_v1";
+  const SGK_VOCAB_NOTES_KEY = "talkie_sgk_vocab_notes_v1";
   const GRADES_ORDER = [6, 7, 8, 9];
   const EXAM_PREP_SECONDS = 30;
   const EXAM_PART2_MAX_SECONDS = 90;
@@ -103,7 +106,29 @@
     part2Chunks: [],
     part2RecSessionId: 0,
     part2DiscardNext: false,
-    part2RecStartMs: 0
+    part2RecStartMs: 0,
+    // Trạng thái Flashcard (hỗ trợ cả Popup và Mở rộng toàn màn hình)
+    fc: {
+      isOpen: false,
+      isExpanded: false,
+      pushedHistory: false,
+      source: "personal", // "personal" | "sgk"
+      mode: "flip", // "flip" | "quiz" | "list"
+      personalSourceFilter: "all",
+      sgkGrade: 6,
+      sgkUnitId: "g6-u1",
+      listFilter: "all", // "all" | "learning" | "mastered"
+      flipDeck: [],
+      flipIndex: 0,
+      flipCompleted: false,
+      isFlipped: false,
+      quizQueue: [],
+      quizIndex: 0,
+      quizCorrect: 0,
+      quizWrong: 0,
+      quizAnswered: false,
+      quizCompleted: false
+    }
   };
 
   const els = {};
@@ -132,12 +157,15 @@
 
   function cacheElements() {
     els.headerContext = document.getElementById("header-context");
+    els.openFlashcardsBtn = document.getElementById("open-flashcards-btn");
+    els.flashcardLearningBadge = document.getElementById("flashcard-learning-badge");
     els.themeToggleBtn = document.getElementById("theme-toggle-btn");
 
-    // 3 Màn hình SPA
+    // 4 Màn hình SPA
     els.screenGrade = document.getElementById("screen-grade");
     els.screenUnit = document.getElementById("screen-unit");
     els.screenChat = document.getElementById("screen-chat");
+    els.screenFlashcards = document.getElementById("screen-flashcards");
 
     // Màn 1: Chọn Lớp
     els.gradeGrid = document.getElementById("grade-grid");
@@ -226,6 +254,86 @@
     els.scorecardNextTip = document.getElementById("scorecard-next-tip");
     els.retryUnitBtn = document.getElementById("retry-unit-btn");
     els.newTopicBtn = document.getElementById("new-topic-btn");
+
+    // Màn 4: Flashcard Popup & Mở rộng
+    els.backFromFlashcardsBtn = document.getElementById("back-from-flashcards-btn");
+    els.fcToggleExpandBtn = document.getElementById("fc-toggle-expand-btn");
+    els.fcIconExpand = document.getElementById("fc-icon-expand");
+    els.fcIconCollapse = document.getElementById("fc-icon-collapse");
+    els.fcExpandLabel = document.getElementById("fc-expand-label");
+    els.fcSourcePersonal = document.getElementById("fc-source-personal");
+    els.fcSourceSgk = document.getElementById("fc-source-sgk");
+    els.fcPersonalTools = document.getElementById("fc-personal-tools");
+    els.fcSgkTools = document.getElementById("fc-sgk-tools");
+    els.fcOpenAddBtn = document.getElementById("fc-open-add-btn");
+    els.fcSourceFilter = document.getElementById("fc-source-filter");
+    els.fcSgkGradeSelect = document.getElementById("fc-sgk-grade-select");
+    els.fcSgkUnitSelect = document.getElementById("fc-sgk-unit-select");
+    els.fcProgressText = document.getElementById("fc-progress-text");
+    els.fcProgressFill = document.getElementById("fc-progress-fill");
+
+    els.fcAddForm = document.getElementById("fc-add-form");
+    els.fcInputFront = document.getElementById("fc-input-front");
+    els.fcInputBack = document.getElementById("fc-input-back");
+    els.fcInputNote = document.getElementById("fc-input-note");
+    els.fcCancelAddBtn = document.getElementById("fc-cancel-add-btn");
+
+    els.fcTabFlip = document.getElementById("fc-tab-flip");
+    els.fcTabQuiz = document.getElementById("fc-tab-quiz");
+    els.fcTabList = document.getElementById("fc-tab-list");
+
+    els.fcEmptyState = document.getElementById("fc-empty-state");
+    els.fcEmptyAddBtn = document.getElementById("fc-empty-add-btn");
+    els.fcEmptySwitchSgkBtn = document.getElementById("fc-empty-switch-sgk-btn");
+
+    els.fcPanelFlip = document.getElementById("fc-panel-flip");
+    els.fcFlipActive = document.getElementById("fc-flip-active");
+    els.fcCard = document.getElementById("fc-card");
+    els.fcCardSource = document.getElementById("fc-card-source");
+    els.fcCardSpeakBtn = document.getElementById("fc-card-speak-btn");
+    els.fcCardFront = document.getElementById("fc-card-front");
+    els.fcCardStatusBadge = document.getElementById("fc-card-status-badge");
+    els.fcEditBackBtn = document.getElementById("fc-edit-back-btn");
+    els.fcCardBack = document.getElementById("fc-card-back");
+    els.fcCardNote = document.getElementById("fc-card-note");
+    els.fcEditBackForm = document.getElementById("fc-edit-back-form");
+    els.fcEditBackInput = document.getElementById("fc-edit-back-input");
+    els.fcEditNoteInput = document.getElementById("fc-edit-note-input");
+    els.fcCancelEditBackBtn = document.getElementById("fc-cancel-edit-back-btn");
+    els.fcPrevBtn = document.getElementById("fc-prev-btn");
+    els.fcNextBtn = document.getElementById("fc-next-btn");
+    els.fcIndexText = document.getElementById("fc-index-text");
+    els.fcMarkLearningBtn = document.getElementById("fc-mark-learning-btn");
+    els.fcMarkMasteredBtn = document.getElementById("fc-mark-mastered-btn");
+    els.fcFlipComplete = document.getElementById("fc-flip-complete");
+    els.fcCompleteStats = document.getElementById("fc-complete-stats");
+    els.fcReviewLearningBtn = document.getElementById("fc-review-learning-btn");
+    els.fcRestartDeckBtn = document.getElementById("fc-restart-deck-btn");
+
+    els.fcPanelQuiz = document.getElementById("fc-panel-quiz");
+    els.fcQuizNeedMore = document.getElementById("fc-quiz-need-more");
+    els.fcQuizSwitchSgkBtn = document.getElementById("fc-quiz-switch-sgk-btn");
+    els.fcQuizActive = document.getElementById("fc-quiz-active");
+    els.fcQuizProgress = document.getElementById("fc-quiz-progress");
+    els.fcQuizScore = document.getElementById("fc-quiz-score");
+    els.fcQuizPromptLabel = document.getElementById("fc-quiz-prompt-label");
+    els.fcQuizQuestionText = document.getElementById("fc-quiz-question-text");
+    els.fcQuizSpeakBtn = document.getElementById("fc-quiz-speak-btn");
+    els.fcQuizOptions = document.getElementById("fc-quiz-options");
+    els.fcQuizFooter = document.getElementById("fc-quiz-footer");
+    els.fcQuizFeedback = document.getElementById("fc-quiz-feedback");
+    els.fcQuizNextBtn = document.getElementById("fc-quiz-next-btn");
+    els.fcQuizComplete = document.getElementById("fc-quiz-complete");
+    els.fcQuizFinalStats = document.getElementById("fc-quiz-final-stats");
+    els.fcQuizRetryBtn = document.getElementById("fc-quiz-retry-btn");
+
+    els.fcPanelList = document.getElementById("fc-panel-list");
+    els.fcListContainer = document.getElementById("fc-list-container");
+
+    // Modal xác nhận thoát bài thi
+    els.examExitModal = document.getElementById("exam-exit-modal");
+    els.cancelExamExitBtn = document.getElementById("cancel-exam-exit-btn");
+    els.confirmExamExitBtn = document.getElementById("confirm-exam-exit-btn");
   }
 
   // ==================== DỌN DẸP & CÔ LẬP TRẠNG THÁI ====================
@@ -602,12 +710,26 @@
   }
 
   function handlePopState(event) {
-    resetSessionState("practice");
-
     const st = (event && event.state) || { screen: "grade", depth: 0 };
     const nextDepth = typeof st.depth === "number" ? st.depth : 0;
     const dir = nextDepth <= state.historyDepth ? "back" : "forward";
     state.historyDepth = nextDepth;
+
+    // Nếu người dùng bấm Back khi đang mở Popup/Mở rộng Flashcard trên cùng màn hiện tại
+    if (state.fc.isOpen && !st.fcOverlay) {
+      state.fc.pushedHistory = false;
+      closeFlashcardsOverlay({ useHistoryBack: false });
+      if (st.screen === state.currentScreen) {
+        return;
+      }
+    }
+
+    if (st.fcOverlay) {
+      openFlashcardsOverlay({ pushHistory: false });
+      return;
+    }
+
+    resetSessionState("practice");
 
     if (st.screen === "chat" && st.mode === "exam" && st.grade && st.examId) {
       showExamScreen(st.grade, st.examId, { pushHistory: false, direction: dir });
@@ -1155,12 +1277,53 @@
     els.unitGrammarList.innerHTML = "";
     els.unitEverydayList.innerHTML = "";
 
+    const gradeObj = getGradeObj(state.selectedGrade);
+    const unitSourceLabel = gradeObj
+      ? `${gradeObj.label} · Bài ${unitObj.number}`
+      : `Bài ${unitObj.number}`;
+
     const vocab = Array.isArray(unitObj.vocab) ? unitObj.vocab : [];
     vocab.forEach(function (word) {
-      const span = document.createElement("span");
-      span.className = "vocab-tag";
-      span.textContent = word;
-      els.unitVocabList.appendChild(span);
+      const parsed = parseSgkTextItem(word);
+      const frontText = parsed.front || word;
+      const backText = parsed.back || `Từ vựng bài: ${unitObj.titleVi || unitObj.title}`;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "vocab-tag-btn";
+
+      const wordSpan = document.createElement("span");
+      wordSpan.textContent = frontText;
+
+      const markSpan = document.createElement("span");
+      markSpan.className = "vocab-save-mark";
+      markSpan.setAttribute("aria-hidden", "true");
+
+      function syncVocabBtn(saved) {
+        btn.classList.toggle("is-saved", saved);
+        btn.title = saved
+          ? "Đã lưu vào Sổ từ của tôi (bấm để bỏ lưu)"
+          : "Lưu từ này vào Sổ từ của tôi";
+        markSpan.innerHTML = saved
+          ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+          : '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+      }
+
+      syncVocabBtn(Boolean(findPersonalCardByFront(frontText)));
+
+      btn.addEventListener("click", function () {
+        const nowSaved = togglePersonalFlashcard({
+          front: frontText,
+          back: backText,
+          note: "",
+          source: unitSourceLabel
+        });
+        syncVocabBtn(nowSaved);
+      });
+
+      btn.appendChild(wordSpan);
+      btn.appendChild(markSpan);
+      els.unitVocabList.appendChild(btn);
     });
 
     const grammar = Array.isArray(unitObj.grammar) ? unitObj.grammar : [];
@@ -1558,13 +1721,26 @@
             fixText.className = "turn-fix-text";
             fixText.textContent = item.fix;
 
+            const actionsWrap = document.createElement("div");
+            actionsWrap.className = "turn-fix-actions";
+
             const speakFixBtn = createMiniSpeakButton(
               item.fix,
               `Nghe đọc mẫu: ${item.fix}`
             );
 
+            const saveFixBtn = createSaveCardButton({
+              front: item.fix,
+              back: item.issue || "Diễn đạt tự nhiên hơn",
+              note: "",
+              source: getCurrentSessionSourceLabel()
+            });
+
+            actionsWrap.appendChild(speakFixBtn);
+            actionsWrap.appendChild(saveFixBtn);
+
             fixRow.appendChild(fixText);
-            fixRow.appendChild(speakFixBtn);
+            fixRow.appendChild(actionsWrap);
             itemEl.appendChild(fixRow);
           }
 
@@ -2111,13 +2287,26 @@
         betterText.className = "upgrade-better-text";
         betterText.textContent = u.better;
 
+        const upgradeActions = document.createElement("div");
+        upgradeActions.className = "upgrade-actions";
+
         const speakBetterBtn = createMiniSpeakButton(
           u.better,
           `Nghe câu gợi ý: ${u.better}`
         );
 
+        const saveUpgradeBtn = createSaveCardButton({
+          front: u.better,
+          back: u.why || "Cách diễn đạt tự nhiên hơn",
+          note: u.said ? `Câu gốc: ${u.said}` : "",
+          source: getCurrentSessionSourceLabel()
+        });
+
+        upgradeActions.appendChild(speakBetterBtn);
+        upgradeActions.appendChild(saveUpgradeBtn);
+
         betterRow.appendChild(betterText);
-        betterRow.appendChild(speakBetterBtn);
+        betterRow.appendChild(upgradeActions);
         card.appendChild(betterRow);
 
         if (u.why) {
@@ -2599,6 +2788,989 @@
     el.style.height = targetHeight + "px";
   }
 
+  // ==================== FLASHCARD STORAGE & TRACKING TỪ VỰNG ====================
+
+  function normalizeCardKey(frontText) {
+    return String(frontText || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+  }
+
+  function loadPersonalFlashcards() {
+    try {
+      const raw = localStorage.getItem(FLASHCARDS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (c) {
+        return c && typeof c === "object" && typeof c.front === "string" && c.front.trim();
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePersonalFlashcards(cards) {
+    try {
+      localStorage.setItem(FLASHCARDS_STORAGE_KEY, JSON.stringify(cards || []));
+    } catch (e) {
+      console.error("[Talkie] Không lưu được sổ từ vào localStorage:", e);
+    }
+    updateHeaderFlashcardBadge();
+  }
+
+  function loadSgkVocabStatusMap() {
+    try {
+      const raw = localStorage.getItem(SGK_VOCAB_STATUS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveSgkVocabStatusMap(map) {
+    try {
+      localStorage.setItem(SGK_VOCAB_STATUS_KEY, JSON.stringify(map || {}));
+    } catch (e) {
+      console.error("[Talkie] Không lưu được trạng thái từ SGK:", e);
+    }
+  }
+
+  function loadSgkVocabNotesMap() {
+    try {
+      const raw = localStorage.getItem(SGK_VOCAB_NOTES_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveSgkVocabNotesMap(map) {
+    try {
+      localStorage.setItem(SGK_VOCAB_NOTES_KEY, JSON.stringify(map || {}));
+    } catch (e) {
+      console.error("[Talkie] Không lưu được ghi chú nghĩa từ SGK:", e);
+    }
+  }
+
+  function findPersonalCardByFront(frontText) {
+    const key = normalizeCardKey(frontText);
+    if (!key) return null;
+    const list = loadPersonalFlashcards();
+    return (
+      list.find(function (c) {
+        return normalizeCardKey(c.front) === key;
+      }) || null
+    );
+  }
+
+  function togglePersonalFlashcard({ front, back, note, source }) {
+    const cleanFront = String(front || "").trim();
+    if (!cleanFront) return false;
+    const key = normalizeCardKey(cleanFront);
+    const list = loadPersonalFlashcards();
+    const existingIdx = list.findIndex(function (c) {
+      return normalizeCardKey(c.front) === key;
+    });
+
+    if (existingIdx !== -1) {
+      list.splice(existingIdx, 1);
+      savePersonalFlashcards(list);
+      return false;
+    }
+
+    list.unshift({
+      id: `fc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      front: cleanFront,
+      back: String(back || "").trim() || "Chưa có nghĩa tiếng Việt",
+      note: String(note || "").trim(),
+      source: String(source || "Tự thêm").trim(),
+      status: "learning",
+      updatedAt: Date.now()
+    });
+    savePersonalFlashcards(list);
+    return true;
+  }
+
+  function updateHeaderFlashcardBadge() {
+    if (!els.flashcardLearningBadge) return;
+    const list = loadPersonalFlashcards();
+    const learningCount = list.filter(function (c) {
+      return c.status !== "mastered";
+    }).length;
+    els.flashcardLearningBadge.textContent = String(learningCount);
+    els.flashcardLearningBadge.classList.toggle("is-hidden", learningCount <= 0);
+  }
+
+  function getCurrentSessionSourceLabel() {
+    const gradeObj = getGradeObj(state.selectedGrade);
+    const gradeLabel = gradeObj ? gradeObj.label : `Lớp ${state.selectedGrade}`;
+    if (state.sessionMode === "exam" && state.examState && state.examState.examDef) {
+      return `${gradeLabel} · ${state.examState.examDef.name}`;
+    }
+    const unitObj = getUnitObj(state.selectedGrade, state.selectedUnitId);
+    if (unitObj) {
+      return `${gradeLabel} · Bài ${unitObj.number}`;
+    }
+    return gradeLabel;
+  }
+
+  function createSaveCardButton({ front, back, note, source }) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "save-card-btn";
+
+    function syncBtn(saved) {
+      btn.classList.toggle("is-saved", saved);
+      btn.textContent = saved ? "Đã lưu" : "Lưu thẻ";
+      btn.title = saved
+        ? "Đã lưu vào Sổ từ của tôi (bấm để bỏ lưu)"
+        : "Lưu câu này vào Sổ từ của tôi";
+    }
+
+    syncBtn(Boolean(findPersonalCardByFront(front)));
+
+    btn.addEventListener("click", function () {
+      const nowSaved = togglePersonalFlashcard({ front, back, note, source });
+      syncBtn(nowSaved);
+    });
+
+    return btn;
+  }
+
+  /**
+   * Chuẩn hóa mục vocab / everydayEnglish từ SGK_DATA:
+   * - Nếu có dạng "word (nghĩa)" hoặc "word - nghĩa" / "word – nghĩa" thì tự tách front và back.
+   * - Nếu chỉ có từ tiếng Anh thì trả back = "" để hiển thị ngữ cảnh tên bài ở mặt sau.
+   */
+  function parseSgkTextItem(rawText) {
+    const cleaned = String(rawText || "").trim();
+    if (!cleaned) return { front: "", back: "" };
+
+    const parenMatch = cleaned.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+    if (parenMatch && parenMatch[1].trim() && parenMatch[2].trim()) {
+      return {
+        front: parenMatch[1].trim(),
+        back: parenMatch[2].trim()
+      };
+    }
+
+    const dashMatch = cleaned.match(/^(.+?)\s+[-–—:]\s+(.+)$/);
+    if (dashMatch && dashMatch[1].trim() && dashMatch[2].trim()) {
+      return {
+        front: dashMatch[1].trim(),
+        back: dashMatch[2].trim()
+      };
+    }
+
+    return { front: cleaned, back: "" };
+  }
+
+  function buildSgkUnitFlashcards(gradeNum, unitId) {
+    const gradeObj = getGradeObj(gradeNum);
+    const unitObj = getUnitObj(gradeNum, unitId);
+    if (!gradeObj || !unitObj) return [];
+
+    const statusMap = loadSgkVocabStatusMap();
+    const notesMap = loadSgkVocabNotesMap();
+    const sourceLabel = `${gradeObj.label} · Bài ${unitObj.number}`;
+    const rawItems = [];
+
+    (Array.isArray(unitObj.vocab) ? unitObj.vocab : []).forEach(function (v) {
+      rawItems.push({ raw: v, kind: "vocab" });
+    });
+    (Array.isArray(unitObj.everydayEnglish) ? unitObj.everydayEnglish : []).forEach(function (e) {
+      rawItems.push({ raw: e, kind: "everyday" });
+    });
+
+    return rawItems.map(function (entry, idx) {
+      const sgkKey = `${unitObj.id}-${idx}`;
+      const parsed = parseSgkTextItem(entry.raw);
+      const custom = notesMap[sgkKey] || {};
+      const customBack = typeof custom.back === "string" ? custom.back.trim() : "";
+      const customNote = typeof custom.note === "string" ? custom.note.trim() : "";
+      const realBack = customBack || parsed.back;
+      const fallbackBack =
+        entry.kind === "everyday"
+          ? `Mẫu câu giao tiếp · ${sourceLabel}: ${unitObj.titleVi}`
+          : `Từ vựng bài học · ${sourceLabel}: ${unitObj.titleVi}`;
+
+      return {
+        id: sgkKey,
+        sgkKey: sgkKey,
+        isSgk: true,
+        kind: entry.kind,
+        grade: gradeObj.grade,
+        unitId: unitObj.id,
+        unitTitleVi: unitObj.titleVi || unitObj.title,
+        front: parsed.front,
+        back: realBack || fallbackBack,
+        rawRealBack: realBack,
+        hasRealBack: Boolean(realBack),
+        note: customNote,
+        source: sourceLabel,
+        status: statusMap[sgkKey] === "mastered" ? "mastered" : "learning"
+      };
+    });
+  }
+
+  function getActiveFlashcardDeck() {
+    if (state.fc.source === "sgk") {
+      return buildSgkUnitFlashcards(state.fc.sgkGrade, state.fc.sgkUnitId);
+    }
+
+    const allPersonal = loadPersonalFlashcards().map(function (c) {
+      return {
+        id: c.id,
+        isSgk: false,
+        front: c.front,
+        back: c.back || "",
+        rawRealBack: c.back || "",
+        hasRealBack: Boolean(c.back && c.back.trim()),
+        note: c.note || "",
+        source: c.source || "Tự thêm",
+        status: c.status === "mastered" ? "mastered" : "learning"
+      };
+    });
+
+    if (state.fc.personalSourceFilter && state.fc.personalSourceFilter !== "all") {
+      return allPersonal.filter(function (c) {
+        return c.source === state.fc.personalSourceFilter;
+      });
+    }
+    return allPersonal;
+  }
+
+  function setFlashcardStatus(card, nextStatus) {
+    const resolved = nextStatus === "mastered" ? "mastered" : "learning";
+    if (card.isSgk) {
+      const map = loadSgkVocabStatusMap();
+      map[card.sgkKey] = resolved;
+      saveSgkVocabStatusMap(map);
+    } else {
+      const list = loadPersonalFlashcards();
+      const target = list.find(function (c) {
+        return c.id === card.id;
+      });
+      if (target) {
+        target.status = resolved;
+        target.updatedAt = Date.now();
+        savePersonalFlashcards(list);
+      }
+    }
+    card.status = resolved;
+  }
+
+  function updateFlashcardMeaning(card, newBack, newNote) {
+    const cleanBack = String(newBack || "").trim();
+    const cleanNote = String(newNote || "").trim();
+    if (!cleanBack) return;
+
+    if (card.isSgk) {
+      const notesMap = loadSgkVocabNotesMap();
+      notesMap[card.sgkKey] = { back: cleanBack, note: cleanNote };
+      saveSgkVocabNotesMap(notesMap);
+    } else {
+      const list = loadPersonalFlashcards();
+      const target = list.find(function (c) {
+        return c.id === card.id;
+      });
+      if (target) {
+        target.back = cleanBack;
+        target.note = cleanNote;
+        target.updatedAt = Date.now();
+        savePersonalFlashcards(list);
+      }
+    }
+    card.back = cleanBack;
+    card.rawRealBack = cleanBack;
+    card.hasRealBack = true;
+    card.note = cleanNote;
+  }
+
+  function deletePersonalFlashcard(cardId) {
+    const list = loadPersonalFlashcards().filter(function (c) {
+      return c.id !== cardId;
+    });
+    savePersonalFlashcards(list);
+  }
+
+  // ==================== ĐIỀU HƯỚNG & MODAL XÁC NHẬN THOÁT BÀI THI ====================
+
+  function openExamExitModal() {
+    if (els.examExitModal) {
+      els.examExitModal.classList.remove("is-hidden");
+    }
+  }
+
+  function closeExamExitModal() {
+    if (els.examExitModal) {
+      els.examExitModal.classList.add("is-hidden");
+    }
+  }
+
+  function openFlashcardsFromHeader() {
+    if (state.fc.isOpen) {
+      closeFlashcardsOverlay({ useHistoryBack: true });
+      return;
+    }
+    if (
+      state.currentScreen === "chat" &&
+      state.sessionMode === "exam" &&
+      state.examState &&
+      state.examState.step !== "scoring"
+    ) {
+      openExamExitModal();
+      return;
+    }
+    openFlashcardsOverlay({ pushHistory: true });
+  }
+
+  function setFlashcardsExpanded(expanded) {
+    state.fc.isExpanded = Boolean(expanded);
+    if (els.screenFlashcards) {
+      els.screenFlashcards.classList.toggle("is-expanded", state.fc.isExpanded);
+      els.screenFlashcards.classList.toggle("is-popup", !state.fc.isExpanded);
+    }
+    if (els.fcIconExpand) {
+      els.fcIconExpand.classList.toggle("is-hidden", state.fc.isExpanded);
+    }
+    if (els.fcIconCollapse) {
+      els.fcIconCollapse.classList.toggle("is-hidden", !state.fc.isExpanded);
+    }
+    if (els.fcExpandLabel) {
+      els.fcExpandLabel.textContent = state.fc.isExpanded ? "Thu nhỏ" : "Mở rộng";
+    }
+    if (els.fcToggleExpandBtn) {
+      const tip = state.fc.isExpanded ? "Thu nhỏ thành popup" : "Mở rộng toàn màn hình";
+      els.fcToggleExpandBtn.title = tip;
+      els.fcToggleExpandBtn.setAttribute("aria-label", tip);
+    }
+  }
+
+  function openFlashcardsOverlay(options) {
+    const opts = options || {};
+    closeExamExitModal();
+    stopAllAudioAndMic();
+
+    state.fc.isOpen = true;
+    state.fc.sgkGrade = state.selectedGrade || 6;
+    const curUnit = getUnitObj(state.fc.sgkGrade, state.selectedUnitId);
+    if (curUnit) {
+      state.fc.sgkUnitId = curUnit.id;
+    }
+
+    populateFcSgkGradeSelect();
+    populateFcSgkUnitSelect(state.fc.sgkGrade);
+    if (els.fcAddForm) els.fcAddForm.classList.add("is-hidden");
+    if (els.fcEditBackForm) els.fcEditBackForm.classList.add("is-hidden");
+
+    setFlashcardsExpanded(false);
+    if (els.screenFlashcards) {
+      els.screenFlashcards.classList.remove("is-hidden");
+    }
+    if (els.openFlashcardsBtn) {
+      els.openFlashcardsBtn.classList.add("is-active");
+    }
+
+    renderFlashcardsStudio({ resetDeck: true });
+
+    if (opts.pushHistory && window.history && window.history.pushState) {
+      state.historyDepth += 1;
+      state.fc.pushedHistory = true;
+      window.history.pushState(
+        {
+          screen: state.currentScreen,
+          grade: state.selectedGrade,
+          unitId: state.selectedUnitId,
+          fcOverlay: true,
+          depth: state.historyDepth
+        },
+        "",
+        "#flashcards"
+      );
+    }
+  }
+
+  function closeFlashcardsOverlay(options) {
+    const opts = options || {};
+    stopAllAudioAndMic();
+    state.fc.isOpen = false;
+    if (els.screenFlashcards) {
+      els.screenFlashcards.classList.add("is-hidden");
+    }
+    if (els.openFlashcardsBtn) {
+      els.openFlashcardsBtn.classList.remove("is-active");
+    }
+
+    // Đồng bộ lại trạng thái chip từ vựng nếu đang ở phòng luyện nói
+    if (state.currentScreen === "chat" && state.sessionMode === "practice") {
+      const unitObj = getUnitObj(state.selectedGrade, state.selectedUnitId);
+      if (unitObj) {
+        renderUnitKeywords(unitObj);
+      }
+    }
+
+    if (opts.useHistoryBack && state.fc.pushedHistory && window.history) {
+      state.fc.pushedHistory = false;
+      window.history.back();
+    } else {
+      state.fc.pushedHistory = false;
+    }
+  }
+
+  function populateFcSgkGradeSelect() {
+    if (!els.fcSgkGradeSelect) return;
+    const data = getSgkData();
+    els.fcSgkGradeSelect.innerHTML = "";
+    GRADES_ORDER.forEach(function (g) {
+      const gObj = data[g];
+      if (!gObj) return;
+      const opt = document.createElement("option");
+      opt.value = String(g);
+      opt.textContent = `${gObj.label} (${gObj.level})`;
+      els.fcSgkGradeSelect.appendChild(opt);
+    });
+    els.fcSgkGradeSelect.value = String(state.fc.sgkGrade);
+  }
+
+  function populateFcSgkUnitSelect(gradeNum) {
+    if (!els.fcSgkUnitSelect) return;
+    const gradeObj = getGradeObj(gradeNum);
+    els.fcSgkUnitSelect.innerHTML = "";
+    if (!gradeObj || !Array.isArray(gradeObj.units)) return;
+
+    gradeObj.units.forEach(function (u) {
+      const opt = document.createElement("option");
+      opt.value = u.id;
+      opt.textContent = `Bài ${u.number}: ${u.title}`;
+      els.fcSgkUnitSelect.appendChild(opt);
+    });
+
+    const exists = gradeObj.units.some(function (u) {
+      return u.id === state.fc.sgkUnitId;
+    });
+    if (!exists && gradeObj.units.length > 0) {
+      state.fc.sgkUnitId = gradeObj.units[0].id;
+    }
+    els.fcSgkUnitSelect.value = state.fc.sgkUnitId;
+  }
+
+  function refreshPersonalSourceFilter() {
+    if (!els.fcSourceFilter) return;
+    const list = loadPersonalFlashcards();
+    const sources = [];
+    list.forEach(function (c) {
+      const s = c.source || "Tự thêm";
+      if (sources.indexOf(s) === -1) sources.push(s);
+    });
+
+    if (sources.length <= 1) {
+      state.fc.personalSourceFilter = "all";
+      els.fcSourceFilter.classList.add("is-hidden");
+      return;
+    }
+
+    els.fcSourceFilter.innerHTML = '<option value="all">Tất cả nguồn</option>';
+    sources.forEach(function (src) {
+      const opt = document.createElement("option");
+      opt.value = src;
+      opt.textContent = src;
+      els.fcSourceFilter.appendChild(opt);
+    });
+
+    if (sources.indexOf(state.fc.personalSourceFilter) === -1) {
+      state.fc.personalSourceFilter = "all";
+    }
+    els.fcSourceFilter.value = state.fc.personalSourceFilter;
+    els.fcSourceFilter.classList.remove("is-hidden");
+  }
+
+  // ==================== RENDER KHÔNG GIAN FLASHCARD (3 CHẾ ĐỘ) ====================
+
+  function updateFlashcardsProgressUI(deck) {
+    const total = deck.length;
+    const mastered = deck.filter(function (c) {
+      return c.status === "mastered";
+    }).length;
+    const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
+
+    if (els.fcProgressText) {
+      els.fcProgressText.textContent = `Đã thuộc ${mastered} / ${total} từ`;
+    }
+    if (els.fcProgressFill) {
+      els.fcProgressFill.style.width = `${pct}%`;
+    }
+  }
+
+  function syncFlashcardsSourceAndTabsUI() {
+    const isPersonal = state.fc.source === "personal";
+    if (els.fcSourcePersonal) {
+      els.fcSourcePersonal.classList.toggle("is-active", isPersonal);
+      els.fcSourcePersonal.setAttribute("aria-selected", isPersonal ? "true" : "false");
+    }
+    if (els.fcSourceSgk) {
+      els.fcSourceSgk.classList.toggle("is-active", !isPersonal);
+      els.fcSourceSgk.setAttribute("aria-selected", !isPersonal ? "true" : "false");
+    }
+    if (els.fcPersonalTools) {
+      els.fcPersonalTools.classList.toggle("is-hidden", !isPersonal);
+    }
+    if (els.fcSgkTools) {
+      els.fcSgkTools.classList.toggle("is-hidden", isPersonal);
+    }
+    if (!isPersonal && els.fcAddForm) {
+      els.fcAddForm.classList.add("is-hidden");
+    }
+
+    [els.fcTabFlip, els.fcTabQuiz, els.fcTabList].forEach(function (tab) {
+      if (!tab) return;
+      const active = tab.dataset.fcMode === state.fc.mode;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  function renderFlashcardsStudio(options) {
+    const opts = options || {};
+    syncFlashcardsSourceAndTabsUI();
+    if (state.fc.source === "personal") {
+      refreshPersonalSourceFilter();
+    }
+
+    const deck = getActiveFlashcardDeck();
+    updateFlashcardsProgressUI(deck);
+
+    if (deck.length === 0) {
+      els.fcEmptyState.classList.remove("is-hidden");
+      els.fcPanelFlip.classList.add("is-hidden");
+      els.fcPanelQuiz.classList.add("is-hidden");
+      els.fcPanelList.classList.add("is-hidden");
+      return;
+    }
+
+    els.fcEmptyState.classList.add("is-hidden");
+    els.fcPanelFlip.classList.toggle("is-hidden", state.fc.mode !== "flip");
+    els.fcPanelQuiz.classList.toggle("is-hidden", state.fc.mode !== "quiz");
+    els.fcPanelList.classList.toggle("is-hidden", state.fc.mode !== "list");
+
+    if (state.fc.mode === "flip") {
+      if (opts.resetDeck || state.fc.flipDeck.length === 0) {
+        state.fc.flipDeck = deck.slice();
+        state.fc.flipIndex = 0;
+        state.fc.flipCompleted = false;
+        state.fc.isFlipped = false;
+      }
+      renderFlipCardView();
+    } else if (state.fc.mode === "quiz") {
+      if (opts.resetDeck || opts.restartQuiz || state.fc.quizQueue.length === 0) {
+        startFlashcardQuiz(deck);
+      } else {
+        renderQuizView(deck);
+      }
+    } else if (state.fc.mode === "list") {
+      renderFlashcardListView(deck);
+    }
+  }
+
+  // ----- Tab 1: Lật thẻ 3D -----
+
+  function renderFlipCardView() {
+    const deck = state.fc.flipDeck;
+    if (els.fcEditBackForm) els.fcEditBackForm.classList.add("is-hidden");
+
+    if (!deck || deck.length === 0) {
+      els.fcFlipActive.classList.add("is-hidden");
+      els.fcFlipComplete.classList.add("is-hidden");
+      return;
+    }
+
+    if (state.fc.flipCompleted || state.fc.flipIndex >= deck.length) {
+      els.fcFlipActive.classList.add("is-hidden");
+      els.fcFlipComplete.classList.remove("is-hidden");
+
+      const fullDeck = getActiveFlashcardDeck();
+      const masteredCount = fullDeck.filter(function (c) {
+        return c.status === "mastered";
+      }).length;
+      const learningCount = fullDeck.length - masteredCount;
+      els.fcCompleteStats.textContent = `Đã thuộc ${masteredCount} · Chưa nhớ ${learningCount}`;
+      els.fcReviewLearningBtn.classList.toggle("is-hidden", learningCount === 0);
+      return;
+    }
+
+    els.fcFlipComplete.classList.add("is-hidden");
+    els.fcFlipActive.classList.remove("is-hidden");
+
+    const card = deck[state.fc.flipIndex];
+    els.fcCard.classList.toggle("is-flipped", state.fc.isFlipped);
+    els.fcCardSource.textContent = card.source || "Talkie";
+    els.fcCardFront.textContent = card.front;
+    els.fcCardBack.textContent = card.back;
+
+    if (card.note) {
+      els.fcCardNote.textContent = card.note;
+      els.fcCardNote.classList.remove("is-hidden");
+    } else {
+      els.fcCardNote.textContent = "";
+      els.fcCardNote.classList.add("is-hidden");
+    }
+
+    const isMastered = card.status === "mastered";
+    els.fcCardStatusBadge.textContent = isMastered ? "Đã thuộc" : "Chưa nhớ";
+    els.fcCardStatusBadge.className = `fc-status-pill ${isMastered ? "is-mastered" : "is-learning"}`;
+    els.fcEditBackBtn.textContent = card.hasRealBack ? "Sửa nghĩa" : "Thêm nghĩa";
+
+    els.fcIndexText.textContent = `${state.fc.flipIndex + 1} / ${deck.length}`;
+    els.fcPrevBtn.disabled = state.fc.flipIndex <= 0;
+    els.fcNextBtn.disabled = state.fc.flipIndex >= deck.length - 1;
+  }
+
+  function flipCurrentCard() {
+    if (state.fc.flipCompleted || state.fc.flipDeck.length === 0) return;
+    state.fc.isFlipped = !state.fc.isFlipped;
+    if (!state.fc.isFlipped && els.fcEditBackForm) {
+      els.fcEditBackForm.classList.add("is-hidden");
+    }
+    els.fcCard.classList.toggle("is-flipped", state.fc.isFlipped);
+  }
+
+  function stepFlipCard(delta) {
+    const deck = state.fc.flipDeck;
+    if (!deck || deck.length === 0 || state.fc.flipCompleted) return;
+    const next = state.fc.flipIndex + delta;
+    if (next < 0 || next >= deck.length) return;
+    window.ReflexSpeech.stopSpeaking();
+    state.fc.flipIndex = next;
+    state.fc.isFlipped = false;
+    renderFlipCardView();
+  }
+
+  function judgeCurrentFlipCard(nextStatus) {
+    const deck = state.fc.flipDeck;
+    if (!deck || state.fc.flipIndex >= deck.length) return;
+    const card = deck[state.fc.flipIndex];
+    setFlashcardStatus(card, nextStatus);
+    updateFlashcardsProgressUI(getActiveFlashcardDeck());
+    window.ReflexSpeech.stopSpeaking();
+
+    state.fc.isFlipped = false;
+    if (state.fc.flipIndex + 1 >= deck.length) {
+      state.fc.flipCompleted = true;
+    } else {
+      state.fc.flipIndex += 1;
+    }
+    renderFlipCardView();
+  }
+
+  function speakFlashcardText(text, triggerBtn) {
+    if (!text) return;
+    document.querySelectorAll(".fc-speak-btn.is-speaking").forEach(function (b) {
+      b.classList.remove("is-speaking");
+    });
+    window.ReflexSpeech.speakEnglish({
+      id: `fc-speak-${Date.now()}`,
+      text: text,
+      rate: state.preferredSpeechRate,
+      forceRestart: true,
+      onStart: function () {
+        if (triggerBtn) triggerBtn.classList.add("is-speaking");
+      },
+      onEnd: function () {
+        if (triggerBtn) triggerBtn.classList.remove("is-speaking");
+      },
+      onError: function () {
+        if (triggerBtn) triggerBtn.classList.remove("is-speaking");
+      }
+    });
+  }
+
+  // ----- Tab 2: Trắc nghiệm kiểu Quizlet -----
+
+  function buildQuizDistractorsForMeaning(targetCard, deck) {
+    const targetBackNorm = normalizeCardKey(targetCard.back);
+    const pool = [];
+    const seen = new Set([targetBackNorm]);
+
+    function tryPush(val) {
+      const clean = String(val || "").trim();
+      const norm = normalizeCardKey(clean);
+      if (!clean || seen.has(norm)) return;
+      seen.add(norm);
+      pool.push(clean);
+    }
+
+    // Ưu tiên đáp án nhiễu từ các thẻ khác trong cùng bộ
+    shuffleArray(deck).forEach(function (c) {
+      if (c.id !== targetCard.id && c.hasRealBack) {
+        tryPush(c.back);
+      }
+    });
+
+    // Bổ sung từ sổ cá nhân nếu chưa đủ 3 đáp án nhiễu
+    if (pool.length < 3) {
+      shuffleArray(loadPersonalFlashcards()).forEach(function (c) {
+        tryPush(c.back);
+      });
+    }
+
+    // Bổ sung chủ đề các bài cùng khối lớp trong SGK_DATA để luôn đủ 4 đáp án khác nhau
+    if (pool.length < 3) {
+      const gradeObj = getGradeObj(targetCard.grade || state.selectedGrade);
+      if (gradeObj && Array.isArray(gradeObj.units)) {
+        shuffleArray(gradeObj.units).forEach(function (u) {
+          tryPush(`Chủ đề: ${u.titleVi}`);
+        });
+      }
+    }
+
+    return pool.slice(0, 3);
+  }
+
+  function buildQuizDistractorsForUnitTopic(targetCard) {
+    const gradeObj = getGradeObj(targetCard.grade || state.fc.sgkGrade || state.selectedGrade);
+    const units = gradeObj && Array.isArray(gradeObj.units) ? gradeObj.units : [];
+    const targetNorm = normalizeCardKey(targetCard.unitTitleVi);
+    const seen = new Set([targetNorm]);
+    const pool = [];
+
+    shuffleArray(units).forEach(function (u) {
+      const label = String(u.titleVi || u.title || "").trim();
+      const norm = normalizeCardKey(label);
+      if (!label || seen.has(norm)) return;
+      seen.add(norm);
+      pool.push(label);
+    });
+
+    return pool.slice(0, 3);
+  }
+
+  function startFlashcardQuiz(deck) {
+    state.fc.quizQueue = [];
+    state.fc.quizIndex = 0;
+    state.fc.quizCorrect = 0;
+    state.fc.quizWrong = 0;
+    state.fc.quizAnswered = false;
+    state.fc.quizCompleted = false;
+
+    if (!deck || deck.length < 4) {
+      renderQuizView(deck);
+      return;
+    }
+
+    // Kiểm tra xem bộ thẻ có đủ nghĩa tiếng Việt riêng biệt không
+    const uniqueRealBacks = new Set();
+    deck.forEach(function (c) {
+      if (c.hasRealBack) uniqueRealBacks.add(normalizeCardKey(c.back));
+    });
+    const useMeaningMode = uniqueRealBacks.size >= 2;
+
+    const shuffled = shuffleArray(deck);
+    state.fc.quizQueue = shuffled.map(function (card) {
+      if (useMeaningMode && card.hasRealBack) {
+        const distractors = buildQuizDistractorsForMeaning(card, deck);
+        return {
+          card: card,
+          promptLabel: "Chọn nghĩa phù hợp với từ/cụm tiếng Anh sau:",
+          questionText: card.front,
+          correctAnswer: card.back,
+          options: shuffleArray([card.back].concat(distractors))
+        };
+      }
+
+      const topicDistractors = buildQuizDistractorsForUnitTopic(card);
+      const correctTopic = card.unitTitleVi || card.back;
+      return {
+        card: card,
+        promptLabel: "Từ hoặc mẫu câu tiếng Anh này thuộc chủ đề bài học nào?",
+        questionText: card.front,
+        correctAnswer: correctTopic,
+        options: shuffleArray([correctTopic].concat(topicDistractors))
+      };
+    });
+
+    renderQuizView(deck);
+  }
+
+  function renderQuizView(deck) {
+    if (!deck || deck.length < 4) {
+      els.fcQuizNeedMore.classList.remove("is-hidden");
+      els.fcQuizActive.classList.add("is-hidden");
+      els.fcQuizComplete.classList.add("is-hidden");
+      return;
+    }
+
+    els.fcQuizNeedMore.classList.add("is-hidden");
+
+    if (state.fc.quizCompleted || state.fc.quizIndex >= state.fc.quizQueue.length) {
+      els.fcQuizActive.classList.add("is-hidden");
+      els.fcQuizComplete.classList.remove("is-hidden");
+      els.fcQuizFinalStats.textContent = `${state.fc.quizCorrect} / ${state.fc.quizQueue.length} câu đúng`;
+      return;
+    }
+
+    els.fcQuizComplete.classList.add("is-hidden");
+    els.fcQuizActive.classList.remove("is-hidden");
+
+    const q = state.fc.quizQueue[state.fc.quizIndex];
+    state.fc.quizAnswered = false;
+
+    els.fcQuizProgress.textContent = `Câu ${state.fc.quizIndex + 1} / ${state.fc.quizQueue.length}`;
+    els.fcQuizScore.textContent = `Đúng: ${state.fc.quizCorrect} · Sai: ${state.fc.quizWrong}`;
+    els.fcQuizPromptLabel.textContent = q.promptLabel;
+    els.fcQuizQuestionText.textContent = q.questionText;
+    els.fcQuizFooter.classList.add("is-hidden");
+    els.fcQuizFeedback.textContent = "";
+    els.fcQuizFeedback.className = "fc-quiz-feedback";
+    els.fcQuizNextBtn.textContent =
+      state.fc.quizIndex + 1 >= state.fc.quizQueue.length ? "Xem kết quả" : "Câu tiếp theo";
+
+    els.fcQuizOptions.innerHTML = "";
+    q.options.forEach(function (optText) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tactile-btn fc-quiz-option";
+      btn.textContent = optText;
+
+      btn.addEventListener("click", function () {
+        if (state.fc.quizAnswered) return;
+        state.fc.quizAnswered = true;
+        const isCorrect = optText === q.correctAnswer;
+
+        if (isCorrect) {
+          state.fc.quizCorrect += 1;
+          btn.classList.add("is-correct");
+          els.fcQuizFeedback.textContent = "Chính xác!";
+          els.fcQuizFeedback.className = "fc-quiz-feedback is-correct";
+        } else {
+          state.fc.quizWrong += 1;
+          btn.classList.add("is-wrong");
+          els.fcQuizFeedback.textContent = "Chưa đúng, xem đáp án màu xanh nhé.";
+          els.fcQuizFeedback.className = "fc-quiz-feedback is-wrong";
+        }
+
+        els.fcQuizOptions.querySelectorAll(".fc-quiz-option").forEach(function (otherBtn) {
+          otherBtn.disabled = true;
+          if (otherBtn.textContent === q.correctAnswer) {
+            otherBtn.classList.add("is-correct");
+          }
+        });
+
+        els.fcQuizScore.textContent = `Đúng: ${state.fc.quizCorrect} · Sai: ${state.fc.quizWrong}`;
+        els.fcQuizFooter.classList.remove("is-hidden");
+      });
+
+      els.fcQuizOptions.appendChild(btn);
+    });
+  }
+
+  // ----- Tab 3: Danh sách từ -----
+
+  function renderFlashcardListView(deck) {
+    if (!els.fcListContainer) return;
+
+    document.querySelectorAll(".fc-filter-btn").forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.dataset.fcFilter === state.fc.listFilter);
+    });
+
+    const filtered = deck.filter(function (c) {
+      if (state.fc.listFilter === "learning") return c.status !== "mastered";
+      if (state.fc.listFilter === "mastered") return c.status === "mastered";
+      return true;
+    });
+
+    els.fcListContainer.innerHTML = "";
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "fc-empty-state";
+      empty.innerHTML = '<p class="fc-empty-desc">Không có thẻ nào phù hợp bộ lọc này.</p>';
+      els.fcListContainer.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(function (card) {
+      const row = document.createElement("div");
+      row.className = "fc-list-row";
+
+      const frontCol = document.createElement("div");
+      frontCol.className = "fc-list-front-col";
+
+      const speakBtn = createMiniSpeakButton(card.front, `Nghe phát âm: ${card.front}`);
+      const frontWrap = document.createElement("div");
+      frontWrap.className = "fc-list-front-wrap";
+
+      const frontEl = document.createElement("span");
+      frontEl.className = "fc-list-front";
+      frontEl.textContent = card.front;
+
+      const sourceEl = document.createElement("span");
+      sourceEl.className = "fc-list-source";
+      sourceEl.textContent = card.source;
+
+      frontWrap.appendChild(frontEl);
+      frontWrap.appendChild(sourceEl);
+      frontCol.appendChild(speakBtn);
+      frontCol.appendChild(frontWrap);
+
+      const backCol = document.createElement("div");
+      backCol.className = "fc-list-back-col";
+
+      const backEl = document.createElement("span");
+      backEl.className = "fc-list-back";
+      backEl.textContent = card.back;
+      backCol.appendChild(backEl);
+
+      if (card.note) {
+        const noteEl = document.createElement("span");
+        noteEl.className = "fc-list-note";
+        noteEl.textContent = card.note;
+        backCol.appendChild(noteEl);
+      }
+
+      const actionsCol = document.createElement("div");
+      actionsCol.className = "fc-list-actions";
+
+      const isMastered = card.status === "mastered";
+      const statusBtn = document.createElement("button");
+      statusBtn.type = "button";
+      statusBtn.className = `tactile-btn fc-toggle-status-btn ${isMastered ? "is-mastered" : "is-learning"}`;
+      statusBtn.textContent = isMastered ? "Đã thuộc" : "Chưa nhớ";
+      statusBtn.title = "Bấm để đổi nhanh trạng thái";
+      statusBtn.addEventListener("click", function () {
+        setFlashcardStatus(card, card.status === "mastered" ? "learning" : "mastered");
+        const updatedDeck = getActiveFlashcardDeck();
+        updateFlashcardsProgressUI(updatedDeck);
+        renderFlashcardListView(updatedDeck);
+      });
+      actionsCol.appendChild(statusBtn);
+
+      if (!card.isSgk) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "tactile-btn fc-delete-btn";
+        delBtn.title = "Xóa thẻ khỏi Sổ từ của tôi";
+        delBtn.setAttribute("aria-label", `Xóa thẻ ${card.front}`);
+        delBtn.innerHTML =
+          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+        delBtn.addEventListener("click", function () {
+          deletePersonalFlashcard(card.id);
+          renderFlashcardsStudio({ resetDeck: true });
+        });
+        actionsCol.appendChild(delBtn);
+      }
+
+      row.appendChild(frontCol);
+      row.appendChild(backCol);
+      row.appendChild(actionsCol);
+      els.fcListContainer.appendChild(row);
+    });
+  }
+
   // ==================== GẮN SỰ KIỆN ====================
 
   function bindEvents() {
@@ -2735,10 +3907,316 @@
       }
     });
 
+    // Nút mở Flashcard (Popup / Mở rộng) trên Header & modal xác nhận thoát bài thi
+    if (els.openFlashcardsBtn) {
+      els.openFlashcardsBtn.addEventListener("click", openFlashcardsFromHeader);
+    }
+    if (els.backFromFlashcardsBtn) {
+      els.backFromFlashcardsBtn.addEventListener("click", function () {
+        closeFlashcardsOverlay({ useHistoryBack: true });
+      });
+    }
+    if (els.fcToggleExpandBtn) {
+      els.fcToggleExpandBtn.addEventListener("click", function () {
+        setFlashcardsExpanded(!state.fc.isExpanded);
+      });
+    }
+    if (els.screenFlashcards) {
+      els.screenFlashcards.addEventListener("click", function (e) {
+        if (!state.fc.isExpanded && e.target === els.screenFlashcards) {
+          closeFlashcardsOverlay({ useHistoryBack: true });
+        }
+      });
+    }
+    if (els.cancelExamExitBtn) {
+      els.cancelExamExitBtn.addEventListener("click", closeExamExitModal);
+    }
+    if (els.confirmExamExitBtn) {
+      els.confirmExamExitBtn.addEventListener("click", function () {
+        closeExamExitModal();
+        showUnitScreen(state.selectedGrade, {
+          replaceHistory: true,
+          direction: "back",
+          resetSemester: false
+        });
+        openFlashcardsOverlay({ pushHistory: true });
+      });
+    }
+    if (els.examExitModal) {
+      els.examExitModal.addEventListener("click", function (e) {
+        if (e.target === els.examExitModal) {
+          closeExamExitModal();
+        }
+      });
+    }
+
+    // Chuyển nguồn bộ thẻ Flashcard: Sổ từ của tôi | Từ vựng theo bài học
+    if (els.fcSourcePersonal) {
+      els.fcSourcePersonal.addEventListener("click", function () {
+        if (state.fc.source === "personal") return;
+        window.ReflexSpeech.stopSpeaking();
+        state.fc.source = "personal";
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+    if (els.fcSourceSgk) {
+      els.fcSourceSgk.addEventListener("click", function () {
+        if (state.fc.source === "sgk") return;
+        window.ReflexSpeech.stopSpeaking();
+        state.fc.source = "sgk";
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+    if (els.fcSourceFilter) {
+      els.fcSourceFilter.addEventListener("change", function () {
+        state.fc.personalSourceFilter = els.fcSourceFilter.value || "all";
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+    if (els.fcSgkGradeSelect) {
+      els.fcSgkGradeSelect.addEventListener("change", function () {
+        const g = Number(els.fcSgkGradeSelect.value) || 6;
+        state.fc.sgkGrade = g;
+        populateFcSgkUnitSelect(g);
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+    if (els.fcSgkUnitSelect) {
+      els.fcSgkUnitSelect.addEventListener("change", function () {
+        state.fc.sgkUnitId = els.fcSgkUnitSelect.value;
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+
+    // Thêm thẻ mới vào Sổ từ của tôi
+    function openAddFlashcardForm() {
+      if (!els.fcAddForm) return;
+      els.fcAddForm.classList.remove("is-hidden");
+      if (els.fcInputFront) els.fcInputFront.focus();
+    }
+    if (els.fcOpenAddBtn) {
+      els.fcOpenAddBtn.addEventListener("click", function () {
+        const willOpen = els.fcAddForm.classList.contains("is-hidden");
+        els.fcAddForm.classList.toggle("is-hidden", !willOpen);
+        if (willOpen && els.fcInputFront) els.fcInputFront.focus();
+      });
+    }
+    if (els.fcEmptyAddBtn) {
+      els.fcEmptyAddBtn.addEventListener("click", openAddFlashcardForm);
+    }
+    if (els.fcEmptySwitchSgkBtn) {
+      els.fcEmptySwitchSgkBtn.addEventListener("click", function () {
+        state.fc.source = "sgk";
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+    if (els.fcCancelAddBtn) {
+      els.fcCancelAddBtn.addEventListener("click", function () {
+        els.fcAddForm.classList.add("is-hidden");
+        els.fcAddForm.reset();
+      });
+    }
+    if (els.fcAddForm) {
+      els.fcAddForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const front = (els.fcInputFront.value || "").trim();
+        const back = (els.fcInputBack.value || "").trim();
+        const note = (els.fcInputNote.value || "").trim();
+        if (!front || !back) return;
+
+        const list = loadPersonalFlashcards();
+        list.unshift({
+          id: `fc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          front: front,
+          back: back,
+          note: note,
+          source: "Tự thêm",
+          status: "learning",
+          updatedAt: Date.now()
+        });
+        savePersonalFlashcards(list);
+        els.fcAddForm.reset();
+        els.fcAddForm.classList.add("is-hidden");
+        state.fc.personalSourceFilter = "all";
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+
+    // 3 Tab chế độ ôn: Lật thẻ | Trắc nghiệm | Danh sách
+    [els.fcTabFlip, els.fcTabQuiz, els.fcTabList].forEach(function (tabBtn) {
+      if (!tabBtn) return;
+      tabBtn.addEventListener("click", function () {
+        const nextMode = tabBtn.dataset.fcMode;
+        if (!nextMode || state.fc.mode === nextMode) return;
+        window.ReflexSpeech.stopSpeaking();
+        state.fc.mode = nextMode;
+        renderFlashcardsStudio({ resetDeck: nextMode === "quiz" });
+      });
+    });
+
+    // Tab 1: Lật thẻ 3D
+    if (els.fcCard) {
+      els.fcCard.addEventListener("click", flipCurrentCard);
+      els.fcCard.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          flipCurrentCard();
+        }
+      });
+    }
+    if (els.fcCardSpeakBtn) {
+      els.fcCardSpeakBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const card = state.fc.flipDeck[state.fc.flipIndex];
+        if (card) speakFlashcardText(card.front, els.fcCardSpeakBtn);
+      });
+    }
+    if (els.fcEditBackBtn) {
+      els.fcEditBackBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const card = state.fc.flipDeck[state.fc.flipIndex];
+        if (!card || !els.fcEditBackForm) return;
+        els.fcEditBackInput.value = card.hasRealBack ? card.rawRealBack : "";
+        els.fcEditNoteInput.value = card.note || "";
+        els.fcEditBackForm.classList.remove("is-hidden");
+        els.fcEditBackInput.focus();
+      });
+    }
+    if (els.fcCancelEditBackBtn) {
+      els.fcCancelEditBackBtn.addEventListener("click", function () {
+        if (els.fcEditBackForm) els.fcEditBackForm.classList.add("is-hidden");
+      });
+    }
+    if (els.fcEditBackForm) {
+      els.fcEditBackForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const card = state.fc.flipDeck[state.fc.flipIndex];
+        if (!card) return;
+        const newBack = (els.fcEditBackInput.value || "").trim();
+        const newNote = (els.fcEditNoteInput.value || "").trim();
+        if (!newBack) return;
+        updateFlashcardMeaning(card, newBack, newNote);
+        els.fcEditBackForm.classList.add("is-hidden");
+        renderFlipCardView();
+      });
+    }
+    if (els.fcPrevBtn) {
+      els.fcPrevBtn.addEventListener("click", function () {
+        stepFlipCard(-1);
+      });
+    }
+    if (els.fcNextBtn) {
+      els.fcNextBtn.addEventListener("click", function () {
+        stepFlipCard(1);
+      });
+    }
+    if (els.fcMarkLearningBtn) {
+      els.fcMarkLearningBtn.addEventListener("click", function () {
+        judgeCurrentFlipCard("learning");
+      });
+    }
+    if (els.fcMarkMasteredBtn) {
+      els.fcMarkMasteredBtn.addEventListener("click", function () {
+        judgeCurrentFlipCard("mastered");
+      });
+    }
+    if (els.fcReviewLearningBtn) {
+      els.fcReviewLearningBtn.addEventListener("click", function () {
+        const learningOnly = getActiveFlashcardDeck().filter(function (c) {
+          return c.status !== "mastered";
+        });
+        if (learningOnly.length === 0) return;
+        state.fc.flipDeck = learningOnly;
+        state.fc.flipIndex = 0;
+        state.fc.flipCompleted = false;
+        state.fc.isFlipped = false;
+        renderFlipCardView();
+      });
+    }
+    if (els.fcRestartDeckBtn) {
+      els.fcRestartDeckBtn.addEventListener("click", function () {
+        state.fc.flipDeck = getActiveFlashcardDeck();
+        state.fc.flipIndex = 0;
+        state.fc.flipCompleted = false;
+        state.fc.isFlipped = false;
+        renderFlipCardView();
+      });
+    }
+
+    // Tab 2: Trắc nghiệm
+    if (els.fcQuizSwitchSgkBtn) {
+      els.fcQuizSwitchSgkBtn.addEventListener("click", function () {
+        state.fc.source = "sgk";
+        renderFlashcardsStudio({ resetDeck: true });
+      });
+    }
+    if (els.fcQuizSpeakBtn) {
+      els.fcQuizSpeakBtn.addEventListener("click", function () {
+        const q = state.fc.quizQueue[state.fc.quizIndex];
+        if (q) speakFlashcardText(q.questionText, els.fcQuizSpeakBtn);
+      });
+    }
+    if (els.fcQuizNextBtn) {
+      els.fcQuizNextBtn.addEventListener("click", function () {
+        window.ReflexSpeech.stopSpeaking();
+        if (state.fc.quizIndex + 1 >= state.fc.quizQueue.length) {
+          state.fc.quizCompleted = true;
+        } else {
+          state.fc.quizIndex += 1;
+        }
+        renderQuizView(getActiveFlashcardDeck());
+      });
+    }
+    if (els.fcQuizRetryBtn) {
+      els.fcQuizRetryBtn.addEventListener("click", function () {
+        startFlashcardQuiz(getActiveFlashcardDeck());
+      });
+    }
+
+    // Tab 3: Lọc danh sách
+    document.querySelectorAll(".fc-filter-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.fc.listFilter = btn.dataset.fcFilter || "all";
+        renderFlashcardListView(getActiveFlashcardDeck());
+      });
+    });
+
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (els.examExitModal && !els.examExitModal.classList.contains("is-hidden")) {
+          closeExamExitModal();
+          return;
+        }
+        if (state.fc.isOpen) {
+          closeFlashcardsOverlay({ useHistoryBack: true });
+          return;
+        }
         if (!els.summaryModal.classList.contains("is-hidden")) {
           closeSummaryModal();
+          return;
+        }
+      }
+
+      // Phím tắt trên máy tính trong chế độ Lật thẻ Flashcard
+      if (
+        state.fc.isOpen &&
+        state.fc.mode === "flip" &&
+        !state.fc.flipCompleted &&
+        state.fc.flipDeck.length > 0
+      ) {
+        const activeTag = document.activeElement ? document.activeElement.tagName : "";
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") {
+          return;
+        }
+        if (e.code === "Space") {
+          e.preventDefault();
+          flipCurrentCard();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepFlipCard(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepFlipCard(1);
         }
       }
     });
@@ -2803,6 +4281,7 @@
     cacheElements();
     initThemeToggle();
     loadAutoReadPreference();
+    updateHeaderFlashcardBadge();
     renderGradeCards();
     bindEvents();
 

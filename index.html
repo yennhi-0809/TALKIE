@@ -25,7 +25,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/style.css?v=22" />
+  <link rel="stylesheet" href="css/style.css?v=26" />
 </head>
 <body>
   <!-- ==================== HEADER FULL-WIDTH ==================== -->
@@ -43,6 +43,20 @@
       </div>
       <div class="header-right">
         <div id="header-context" class="header-context">Global Success</div>
+        <button
+          type="button"
+          id="open-flashcards-btn"
+          class="tactile-btn btn-neutral header-flashcard-btn"
+          title="Mở Flashcard"
+          aria-label="Mở Flashcard"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="6" width="14" height="14" rx="2"></rect>
+            <path d="M7 6V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path>
+          </svg>
+          <span class="header-fc-label">Flashcard</span>
+          <span id="flashcard-learning-badge" class="fc-header-badge mono-num is-hidden">0</span>
+        </button>
         <button
           type="button"
           id="theme-toggle-btn"
@@ -145,7 +159,6 @@
       <section id="exam-section" class="exam-section" aria-labelledby="exam-section-title">
         <div class="exam-section-head">
           <h3 id="exam-section-title" class="exam-section-title">Thi nói học kỳ</h3>
-          <p class="exam-section-subtitle">Làm bài nói 3 phần bám sát phạm vi bài học của lớp.</p>
         </div>
         <div id="exam-grid" class="exam-grid">
           <!-- 4 thẻ mốc thi: Giữa HK1, Cuối HK1, Giữa HK2, Cuối HK2 -->
@@ -362,6 +375,352 @@
         </form>
       </div>
     </main>
+
+    <!-- ==================== FLASHCARD POPUP & MỞ RỘNG (#screen-flashcards) ==================== -->
+    <div id="screen-flashcards" class="fc-overlay is-popup is-hidden" role="dialog" aria-modal="true" aria-label="Flashcard">
+      <div class="fc-dialog-surface">
+        <div class="fc-topbar">
+          <div class="fc-topbar-inner">
+            <div class="fc-source-switch" role="tablist" aria-label="Chọn nguồn bộ thẻ">
+              <button
+                type="button"
+                id="fc-source-personal"
+                class="fc-source-btn is-active"
+                role="tab"
+                aria-selected="true"
+              >
+                Sổ từ của tôi
+              </button>
+              <button
+                type="button"
+                id="fc-source-sgk"
+                class="fc-source-btn"
+                role="tab"
+                aria-selected="false"
+              >
+                Từ vựng theo bài học
+              </button>
+            </div>
+
+            <div class="fc-topbar-actions">
+              <button
+                type="button"
+                id="fc-toggle-expand-btn"
+                class="tactile-btn btn-neutral fc-window-btn"
+                title="Mở rộng toàn màn hình"
+                aria-label="Mở rộng toàn màn hình"
+              >
+                <svg id="fc-icon-expand" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                <svg id="fc-icon-collapse" class="is-hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20"></polyline>
+                  <polyline points="20 10 14 10 14 4"></polyline>
+                  <line x1="14" y1="10" x2="21" y2="3"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                <span id="fc-expand-label">Mở rộng</span>
+              </button>
+
+              <button
+                type="button"
+                id="back-from-flashcards-btn"
+                class="tactile-btn btn-neutral fc-close-btn"
+                title="Đóng Flashcard"
+                aria-label="Đóng Flashcard"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fc-scroll-body">
+          <div class="fc-scroll-inner">
+
+      <!-- Thanh công cụ theo nguồn thẻ -->
+      <div class="fc-controls-bar">
+        <div id="fc-personal-tools" class="fc-tool-group">
+          <button type="button" id="fc-open-add-btn" class="tactile-btn btn-primary fc-add-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Thêm thẻ mới</span>
+          </button>
+
+          <select id="fc-source-filter" class="fc-select is-hidden" aria-label="Lọc thẻ theo nguồn">
+            <option value="all">Tất cả nguồn</option>
+          </select>
+        </div>
+
+        <div id="fc-sgk-tools" class="fc-tool-group is-hidden">
+          <label class="fc-select-wrap">
+            <span class="fc-select-label">Khối lớp</span>
+            <select id="fc-sgk-grade-select" class="fc-select" aria-label="Chọn khối lớp"></select>
+          </label>
+          <label class="fc-select-wrap fc-select-unit-wrap">
+            <span class="fc-select-label">Bài học</span>
+            <select id="fc-sgk-unit-select" class="fc-select" aria-label="Chọn bài học"></select>
+          </label>
+        </div>
+
+        <div class="fc-progress-box" aria-live="polite">
+          <span id="fc-progress-text" class="fc-progress-text mono-num">Đã thuộc 0 / 0 từ</span>
+          <div class="progress-bar-track fc-progress-track">
+            <div id="fc-progress-fill" class="progress-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form thêm thẻ mới gọn (chỉ dùng cho Sổ từ của tôi) -->
+      <form id="fc-add-form" class="fc-add-form is-hidden" autocomplete="off">
+        <div class="fc-form-grid">
+          <label class="fc-field">
+            <span class="fc-field-label">Mặt trước (tiếng Anh)</span>
+            <input type="text" id="fc-input-front" class="fc-input" placeholder="Ví dụ: biodiversity" required />
+          </label>
+          <label class="fc-field">
+            <span class="fc-field-label">Mặt sau (nghĩa tiếng Việt)</span>
+            <input type="text" id="fc-input-back" class="fc-input" placeholder="Ví dụ: đa dạng sinh học" required />
+          </label>
+          <label class="fc-field fc-field-note">
+            <span class="fc-field-label">Ghi chú thêm (tùy chọn)</span>
+            <input type="text" id="fc-input-note" class="fc-input" placeholder="Ví dụ: câu ví dụ hoặc cách nhớ" />
+          </label>
+        </div>
+        <div class="fc-form-actions">
+          <button type="button" id="fc-cancel-add-btn" class="tactile-btn btn-neutral small-action-btn">Hủy</button>
+          <button type="submit" id="fc-save-add-btn" class="tactile-btn btn-primary small-action-btn">Lưu vào sổ từ</button>
+        </div>
+      </form>
+
+      <!-- 3 Tab chế độ ôn tập: Lật thẻ | Trắc nghiệm | Danh sách -->
+      <div class="fc-mode-tabs" role="tablist" aria-label="Chọn chế độ ôn tập">
+        <button type="button" id="fc-tab-flip" class="tactile-btn fc-mode-tab is-active" data-fc-mode="flip" role="tab" aria-selected="true">
+          Lật thẻ
+        </button>
+        <button type="button" id="fc-tab-quiz" class="tactile-btn fc-mode-tab" data-fc-mode="quiz" role="tab" aria-selected="false">
+          Trắc nghiệm
+        </button>
+        <button type="button" id="fc-tab-list" class="tactile-btn fc-mode-tab" data-fc-mode="list" role="tab" aria-selected="false">
+          Danh sách
+        </button>
+      </div>
+
+      <!-- Trạng thái rỗng khi Sổ từ chưa có thẻ -->
+      <section id="fc-empty-state" class="fc-empty-state is-hidden">
+        <h3 class="fc-empty-title">Sổ từ của bạn chưa có thẻ nào</h3>
+        <p class="fc-empty-desc">Bạn có thể thêm thẻ mới, lưu từ trực tiếp trong phòng luyện nói, hoặc ôn ngay bộ từ vựng theo bài học.</p>
+        <div class="fc-empty-actions">
+          <button type="button" id="fc-empty-add-btn" class="tactile-btn btn-primary">Thêm thẻ mới</button>
+          <button type="button" id="fc-empty-switch-sgk-btn" class="tactile-btn btn-neutral">Xem từ vựng theo bài học</button>
+        </div>
+      </section>
+
+      <!-- TAB 1: LẬT THẺ -->
+      <section id="fc-panel-flip" class="fc-panel">
+        <div id="fc-flip-active" class="fc-flip-active">
+          <div class="fc-stage">
+            <div id="fc-card" class="fc-card" role="button" tabindex="0" aria-label="Bấm để lật thẻ Flashcard">
+              <div class="fc-face fc-face-front">
+                <div class="fc-face-top">
+                  <span id="fc-card-source" class="fc-card-source">Lớp 6 · Bài 1</span>
+                  <button
+                    type="button"
+                    id="fc-card-speak-btn"
+                    class="tactile-btn btn-neutral fc-speak-btn"
+                    title="Nghe phát âm tiếng Anh"
+                    aria-label="Nghe phát âm tiếng Anh"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <span>Nghe</span>
+                  </button>
+                </div>
+                <div class="fc-face-center">
+                  <div id="fc-card-front" class="fc-front-text">—</div>
+                </div>
+                <div class="fc-face-hint">Chạm thẻ hoặc nhấn Space để lật</div>
+              </div>
+
+              <div class="fc-face fc-face-back">
+                <div class="fc-face-top">
+                  <span id="fc-card-status-badge" class="fc-status-pill is-learning">Chưa nhớ</span>
+                  <button type="button" id="fc-edit-back-btn" class="tactile-btn btn-neutral small-action-btn">
+                    Sửa nghĩa
+                  </button>
+                </div>
+                <div class="fc-face-center">
+                  <div id="fc-card-back" class="fc-back-text">—</div>
+                  <p id="fc-card-note" class="fc-note-text is-hidden"></p>
+                </div>
+                <div class="fc-face-hint">Chạm thẻ để xem lại mặt trước</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form sửa nghĩa nhanh cho thẻ hiện tại -->
+          <form id="fc-edit-back-form" class="fc-inline-edit is-hidden" autocomplete="off">
+            <div class="fc-form-grid">
+              <label class="fc-field">
+                <span class="fc-field-label">Nghĩa tiếng Việt / giải thích</span>
+                <input type="text" id="fc-edit-back-input" class="fc-input" placeholder="Nhập nghĩa tiếng Việt..." required />
+              </label>
+              <label class="fc-field">
+                <span class="fc-field-label">Ghi chú (tùy chọn)</span>
+                <input type="text" id="fc-edit-note-input" class="fc-input" placeholder="Ví dụ hoặc mẹo nhớ..." />
+              </label>
+            </div>
+            <div class="fc-form-actions">
+              <button type="button" id="fc-cancel-edit-back-btn" class="tactile-btn btn-neutral small-action-btn">Hủy</button>
+              <button type="submit" class="tactile-btn btn-primary small-action-btn">Lưu nghĩa</button>
+            </div>
+          </form>
+
+          <!-- Điều hướng và đánh dấu Chưa nhớ / Đã thuộc -->
+          <div class="fc-flip-controls">
+            <div class="fc-nav-row">
+              <button type="button" id="fc-prev-btn" class="tactile-btn btn-neutral fc-nav-btn" aria-label="Thẻ trước">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Trước</span>
+              </button>
+              <span id="fc-index-text" class="fc-index-text mono-num">1 / 1</span>
+              <button type="button" id="fc-next-btn" class="tactile-btn btn-neutral fc-nav-btn" aria-label="Thẻ tiếp theo">
+                <span>Sau</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+
+            <div class="fc-judge-row">
+              <button type="button" id="fc-mark-learning-btn" class="tactile-btn btn-amber-solid fc-judge-btn">
+                Chưa nhớ
+              </button>
+              <button type="button" id="fc-mark-mastered-btn" class="tactile-btn btn-success-solid fc-judge-btn">
+                Đã thuộc
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tổng kết cuối vòng Lật thẻ -->
+        <div id="fc-flip-complete" class="fc-complete-card is-hidden">
+          <h3 class="fc-complete-title">Hoàn thành vòng ôn thẻ</h3>
+          <p id="fc-complete-stats" class="fc-complete-stats mono-num">Đã thuộc 0 · Chưa nhớ 0</p>
+          <div class="fc-complete-actions">
+            <button type="button" id="fc-review-learning-btn" class="tactile-btn btn-primary">Ôn lại thẻ chưa nhớ</button>
+            <button type="button" id="fc-restart-deck-btn" class="tactile-btn btn-neutral">Học lại từ đầu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TRẮC NGHIỆM -->
+      <section id="fc-panel-quiz" class="fc-panel is-hidden">
+        <div id="fc-quiz-need-more" class="fc-empty-state is-hidden">
+          <h3 class="fc-empty-title">Cần ít nhất 4 thẻ để luyện trắc nghiệm</h3>
+          <p class="fc-empty-desc">Bạn hãy lưu thêm vài thẻ vào sổ từ cá nhân hoặc chuyển sang mục Từ vựng theo bài học để làm trắc nghiệm ngay nhé.</p>
+          <div class="fc-empty-actions">
+            <button type="button" id="fc-quiz-switch-sgk-btn" class="tactile-btn btn-primary">Chuyển sang từ vựng theo bài học</button>
+          </div>
+        </div>
+
+        <div id="fc-quiz-active" class="fc-quiz-card">
+          <div class="fc-quiz-meta">
+            <span id="fc-quiz-progress" class="mono-num">Câu 1 / 4</span>
+            <span id="fc-quiz-score" class="mono-num">Đúng: 0 · Sai: 0</span>
+          </div>
+          <div class="fc-quiz-question-box">
+            <p id="fc-quiz-prompt-label" class="fc-quiz-prompt-label">Chọn nghĩa phù hợp với từ/cụm tiếng Anh sau:</p>
+            <div class="fc-quiz-question-row">
+              <div id="fc-quiz-question-text" class="fc-quiz-question-text">—</div>
+              <button
+                type="button"
+                id="fc-quiz-speak-btn"
+                class="tactile-btn btn-neutral fc-speak-btn"
+                title="Nghe phát âm tiếng Anh"
+                aria-label="Nghe phát âm câu hỏi"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <span>Nghe</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="fc-quiz-options" class="fc-quiz-options">
+            <!-- 4 đáp án dạng thẻ bấm có lực -->
+          </div>
+
+          <div id="fc-quiz-footer" class="fc-quiz-footer is-hidden">
+            <span id="fc-quiz-feedback" class="fc-quiz-feedback"></span>
+            <button type="button" id="fc-quiz-next-btn" class="tactile-btn btn-primary">Câu tiếp theo</button>
+          </div>
+        </div>
+
+        <div id="fc-quiz-complete" class="fc-complete-card is-hidden">
+          <h3 class="fc-complete-title">Kết quả vòng trắc nghiệm</h3>
+          <p id="fc-quiz-final-stats" class="fc-complete-stats mono-num">0 / 0 câu đúng</p>
+          <div class="fc-complete-actions">
+            <button type="button" id="fc-quiz-retry-btn" class="tactile-btn btn-primary">Làm lại</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DANH SÁCH -->
+      <section id="fc-panel-list" class="fc-panel is-hidden">
+        <div class="fc-list-filters" role="group" aria-label="Lọc trạng thái thuộc từ">
+          <button type="button" class="tactile-btn btn-neutral fc-filter-btn is-active" data-fc-filter="all">Tất cả</button>
+          <button type="button" class="tactile-btn btn-neutral fc-filter-btn" data-fc-filter="learning">Chưa nhớ</button>
+          <button type="button" class="tactile-btn btn-neutral fc-filter-btn" data-fc-filter="mastered">Đã thuộc</button>
+        </div>
+
+        <div id="fc-list-container" class="fc-list-container">
+          <!-- Danh sách từ vựng -->
+        </div>
+      </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL XÁC NHẬN THOÁT BÀI THI ĐỂ MỞ FLASHCARD ==================== -->
+  <div
+    id="exam-exit-modal"
+    class="modal-backdrop is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="exam-exit-title"
+  >
+    <div class="modal-card confirm-modal-card">
+      <div class="modal-header">
+        <h2 id="exam-exit-title" class="confirm-modal-title">Thoát bài thi nói?</h2>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-modal-text">
+          Bạn đang làm bài thi nói học kỳ. Nếu mở Flashcard bây giờ, tiến độ lượt thi hiện tại sẽ không được lưu.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancel-exam-exit-btn" class="tactile-btn btn-neutral">Ở lại bài thi</button>
+        <button type="button" id="confirm-exam-exit-btn" class="tactile-btn btn-danger">Thoát và mở Flashcard</button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL: TỔNG KẾT PHIÊN HỌC ==================== -->
@@ -472,8 +831,8 @@
   </div>
 
   <script src="js/sgk-data.js?v=21"></script>
-  <script src="js/api.js?v=23" defer></script>
-  <script src="js/speech.js?v=23" defer></script>
-  <script src="js/app.js?v=23" defer></script>
+  <script src="js/api.js?v=25" defer></script>
+  <script src="js/speech.js?v=25" defer></script>
+  <script src="js/app.js?v=25" defer></script>
 </body>
 </html>
