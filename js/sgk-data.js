@@ -7,7 +7,7 @@ const SGK_DATA = {
     units: [
       {
         id: "g6-u1", number: 1, semester: 1, icon: "🏫",
-        title: "My New School", titleVi: "Ngôi trường mới của em",
+        title: "My new school", titleVi: "Ngôi trường mới của em",
         vocab: ["uniform", "compass", "calculator", "boarding school", "classmate", "subject"],
         grammar: ["Hiện tại đơn (Present simple)", "Trạng từ chỉ tần suất (always, usually, often, sometimes, never)"],
         everydayEnglish: ["This is my friend, ...", "Nice to meet you!"],
@@ -17,7 +17,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u2", number: 2, semester: 1, icon: "🏠",
-        title: "My House", titleVi: "Ngôi nhà của em",
+        title: "My house", titleVi: "Ngôi nhà của em",
         vocab: ["townhouse", "country house", "living room", "wardrobe", "cupboard", "chest of drawers"],
         grammar: ["Sở hữu cách ('s)", "Giới từ chỉ nơi chốn (in, on, under, next to, behind, in front of)"],
         everydayEnglish: ["How about putting a picture on the wall?", "Let's put the desk near the window."],
@@ -27,7 +27,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u3", number: 3, semester: 1, icon: "🤝",
-        title: "My Friends", titleVi: "Những người bạn của em",
+        title: "My friends", titleVi: "Những người bạn của em",
         vocab: ["curly", "blonde", "chubby", "confident", "friendly", "creative", "hard-working"],
         grammar: ["Hiện tại tiếp diễn (Present continuous)"],
         everydayEnglish: ["What does he/she look like?", "What's he/she like?"],
@@ -37,7 +37,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u4", number: 4, semester: 1, icon: "🗺️",
-        title: "My Neighbourhood", titleVi: "Khu phố của em",
+        title: "My neighbourhood", titleVi: "Khu phố của em",
         vocab: ["railway station", "cathedral", "art gallery", "peaceful", "crowded", "narrow"],
         grammar: ["So sánh hơn của tính từ (Comparative adjectives)"],
         everydayEnglish: ["Could you tell me the way to...?", "Go straight, then turn left."],
@@ -47,7 +47,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u5", number: 5, semester: 1, icon: "🏞️",
-        title: "Natural Wonders of Viet Nam", titleVi: "Kỳ quan thiên nhiên Việt Nam",
+        title: "Natural wonders of Viet Nam", titleVi: "Kỳ quan thiên nhiên Việt Nam",
         vocab: ["waterfall", "cave", "island", "desert", "plaster", "suncream", "backpack"],
         grammar: ["Danh từ đếm được & không đếm được", "must / mustn't"],
         everydayEnglish: ["Let's meet at...", "That's fine."],
@@ -57,7 +57,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u6", number: 6, semester: 1, icon: "🧧",
-        title: "Our Tet Holiday", titleVi: "Ngày Tết của chúng em",
+        title: "Our Tet holiday", titleVi: "Ngày Tết của chúng em",
         vocab: ["peach blossom", "apricot blossom", "lucky money", "fireworks", "decorate", "wish"],
         grammar: ["should / shouldn't", "some / any"],
         everydayEnglish: ["I wish you a Happy New Year!", "Thank you, and you too!"],
@@ -77,7 +77,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u8", number: 8, semester: 2, icon: "🏸",
-        title: "Sports and Games", titleVi: "Thể thao và trò chơi",
+        title: "Sports and games", titleVi: "Thể thao và trò chơi",
         vocab: ["badminton", "karate", "aerobics", "racket", "goggles", "sporty", "champion"],
         grammar: ["Quá khứ đơn (Past simple)", "Câu mệnh lệnh (Imperatives)"],
         everydayEnglish: ["Congratulations!", "Thank you!"],
@@ -87,7 +87,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u9", number: 9, semester: 2, icon: "🏙️",
-        title: "Cities of the World", titleVi: "Các thành phố trên thế giới",
+        title: "Cities of the world", titleVi: "Các thành phố trên thế giới",
         vocab: ["landmark", "postcard", "floating market", "palace", "tasty", "sunny"],
         grammar: ["Tính từ sở hữu (my, your, his, her...)", "Đại từ sở hữu (mine, yours, his, hers...)"],
         everydayEnglish: ["What a nice city!", "What lovely weather!"],
@@ -97,7 +97,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u10", number: 10, semester: 2, icon: "🛸",
-        title: "Our Houses in the Future", titleVi: "Ngôi nhà trong tương lai",
+        title: "Our houses in the future", titleVi: "Ngôi nhà trong tương lai",
         vocab: ["solar energy", "smart TV", "wireless", "dishwasher", "hi-tech", "appliance"],
         grammar: ["Tương lai đơn (will)", "might chỉ khả năng trong tương lai"],
         everydayEnglish: ["Wow! Is that your future house?", "It might have solar energy."],
@@ -107,7 +107,7 @@ const SGK_DATA = {
       },
       {
         id: "g6-u11", number: 11, semester: 2, icon: "♻️",
-        title: "Our Greener World", titleVi: "Thế giới xanh hơn",
+        title: "Our greener world", titleVi: "Thế giới xanh hơn",
         vocab: ["reduce", "reuse", "recycle", "plastic bag", "reusable", "charity", "rubbish"],
         grammar: ["Mạo từ (a, an, the)", "Câu điều kiện loại 1 (First conditional)"],
         everydayEnglish: ["Don't do that! If you..., you'll...", "Let's use reusable bags."],
@@ -145,7 +145,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u2", number: 2, semester: 1, icon: "🥗",
-        title: "Healthy Living", titleVi: "Sống khỏe mạnh",
+        title: "Healthy living", titleVi: "Sống khỏe mạnh",
         vocab: ["chapped lips", "sunburn", "acne", "dim light", "soft drink", "fit", "exercise"],
         grammar: ["Câu đơn (Simple sentences)"],
         everydayEnglish: ["You should...", "You can... to stay healthy."],
@@ -155,7 +155,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u3", number: 3, semester: 1, icon: "🤲",
-        title: "Community Service", titleVi: "Hoạt động cộng đồng",
+        title: "Community service", titleVi: "Hoạt động cộng đồng",
         vocab: ["volunteer", "nursing home", "homeless", "donate", "tutor", "clean up"],
         grammar: ["Quá khứ đơn (Past simple)"],
         everydayEnglish: ["Sounds like great work!", "Wonderful!"],
@@ -165,7 +165,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u4", number: 4, semester: 1, icon: "🎵",
-        title: "Music and Arts", titleVi: "Âm nhạc và nghệ thuật",
+        title: "Music and arts", titleVi: "Âm nhạc và nghệ thuật",
         vocab: ["water puppetry", "portrait", "composer", "paintbrush", "exhibition", "musical instrument"],
         grammar: ["So sánh: like, different from, (not) as... as"],
         everydayEnglish: ["Which do you prefer, ... or ...?", "I prefer..."],
@@ -175,7 +175,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u5", number: 5, semester: 1, icon: "🍜",
-        title: "Food and Drink", titleVi: "Đồ ăn và thức uống",
+        title: "Food and drink", titleVi: "Đồ ăn và thức uống",
         vocab: ["omelette", "pancake", "spring rolls", "mineral water", "teaspoon", "ingredient"],
         grammar: ["some, a lot of, lots of", "How much / How many"],
         everydayEnglish: ["How much is a bottle of...?", "It's ... dong."],
@@ -185,7 +185,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u6", number: 6, semester: 1, icon: "🎒",
-        title: "A Visit to a School", titleVi: "Chuyến thăm một ngôi trường",
+        title: "A visit to a school", titleVi: "Chuyến thăm một ngôi trường",
         vocab: ["entrance exam", "gifted", "laboratory", "playground", "outdoor activity", "midterm"],
         grammar: ["Giới từ chỉ thời gian & nơi chốn (at, in, on)"],
         everydayEnglish: ["Can you tell me more?", "Why?"],
@@ -215,7 +215,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u9", number: 9, semester: 2, icon: "🏮",
-        title: "Festivals around the World", titleVi: "Các lễ hội trên thế giới",
+        title: "Festivals around the world", titleVi: "Các lễ hội trên thế giới",
         vocab: ["folk dance", "parade", "feast", "costume", "lantern", "perform", "symbol"],
         grammar: ["Câu hỏi Yes/No (Yes/No questions)"],
         everydayEnglish: ["It was a big disappointment!", "Did you join the festival?"],
@@ -225,7 +225,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u10", number: 10, semester: 2, icon: "⚡",
-        title: "Energy Sources", titleVi: "Các nguồn năng lượng",
+        title: "Energy sources", titleVi: "Các nguồn năng lượng",
         vocab: ["renewable", "non-renewable", "solar", "hydro", "nuclear", "wind", "limited"],
         grammar: ["Hiện tại tiếp diễn (Present continuous)"],
         everydayEnglish: ["What does '...' mean?", "It means..."],
@@ -235,7 +235,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u11", number: 11, semester: 2, icon: "🚝",
-        title: "Travelling in the Future", titleVi: "Đi lại trong tương lai",
+        title: "Travelling in the future", titleVi: "Đi lại trong tương lai",
         vocab: ["hyperloop", "teleporter", "bamboo-copter", "driverless", "eco-friendly", "run on"],
         grammar: ["Tương lai đơn (Future simple)", "Đại từ sở hữu (mine, yours, theirs...)"],
         everydayEnglish: ["We certainly will.", "It probably won't."],
@@ -245,7 +245,7 @@ const SGK_DATA = {
       },
       {
         id: "g7-u12", number: 12, semester: 2, icon: "🌏",
-        title: "English-speaking Countries", titleVi: "Các nước nói tiếng Anh",
+        title: "English-speaking countries", titleVi: "Các nước nói tiếng Anh",
         vocab: ["native speaker", "kangaroo", "coastline", "kilt", "tattoo", "island country"],
         grammar: ["Mạo từ (a, an, the)"],
         everydayEnglish: ["Amazing!", "Wow, I didn't know that!"],
@@ -263,7 +263,7 @@ const SGK_DATA = {
     units: [
       {
         id: "g8-u1", number: 1, semester: 1, icon: "🧶",
-        title: "Leisure Time", titleVi: "Thời gian rảnh rỗi",
+        title: "Leisure time", titleVi: "Thời gian rảnh rỗi",
         vocab: ["DIY", "origami", "knitting", "messaging", "hang out", "be crazy about", "be fond of"],
         grammar: ["Động từ chỉ sự yêu/ghét + V-ing / to-V"],
         everydayEnglish: ["Would you like to...?", "I'd love to. Thanks!"],
@@ -273,7 +273,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u2", number: 2, semester: 1, icon: "🌾",
-        title: "Life in the Countryside", titleVi: "Cuộc sống ở nông thôn",
+        title: "Life in the countryside", titleVi: "Cuộc sống ở nông thôn",
         vocab: ["harvest time", "paddy field", "cattle", "orchard", "picturesque", "hospitable"],
         grammar: ["So sánh hơn của trạng từ (Comparative adverbs)"],
         everydayEnglish: ["What a beautiful kite!", "Thank you, I'm glad you like it."],
@@ -293,7 +293,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u4", number: 4, semester: 1, icon: "🏔️",
-        title: "Ethnic Groups of Viet Nam", titleVi: "Các dân tộc Việt Nam",
+        title: "Ethnic groups of Viet Nam", titleVi: "Các dân tộc Việt Nam",
         vocab: ["stilt house", "communal house", "terraced field", "gong", "minority", "weave"],
         grammar: ["Câu hỏi Yes/No & Wh-", "Danh từ đếm được & không đếm được"],
         everydayEnglish: ["What do you think about...?", "To my way of thinking, ..."],
@@ -303,7 +303,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u5", number: 5, semester: 1, icon: "🏮",
-        title: "Our Customs and Traditions", titleVi: "Phong tục và truyền thống",
+        title: "Our customs and traditions", titleVi: "Phong tục và truyền thống",
         vocab: ["worship", "offering", "ornamental tree", "family reunion", "bamboo pole", "longevity"],
         grammar: ["Không dùng mạo từ (Zero article)"],
         everydayEnglish: ["Perhaps you should...", "It's a good idea to..."],
@@ -323,7 +323,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u7", number: 7, semester: 2, icon: "🌱",
-        title: "Environmental Protection", titleVi: "Bảo vệ môi trường",
+        title: "Environmental protection", titleVi: "Bảo vệ môi trường",
         vocab: ["ecosystem", "endangered species", "carbon footprint", "single-use", "habitat", "release"],
         grammar: ["Câu phức với mệnh đề trạng ngữ chỉ thời gian (when, while, before, after, until)"],
         everydayEnglish: ["What do you mean by...?", "That means..."],
@@ -343,7 +343,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u9", number: 9, semester: 2, icon: "🌪️",
-        title: "Natural Disasters", titleVi: "Thiên tai",
+        title: "Natural disasters", titleVi: "Thiên tai",
         vocab: ["volcanic eruption", "tornado", "tsunami", "landslide", "emergency kit", "victim"],
         grammar: ["Quá khứ tiếp diễn (Past continuous)"],
         everydayEnglish: ["I'm sorry to hear that.", "Oh no, that's awful!"],
@@ -353,7 +353,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u10", number: 10, semester: 2, icon: "📡",
-        title: "Communication in the Future", titleVi: "Giao tiếp trong tương lai",
+        title: "Communication in the future", titleVi: "Giao tiếp trong tương lai",
         vocab: ["holography", "video conference", "voice message", "telepathy", "emoji", "barrier"],
         grammar: ["Giới từ chỉ nơi chốn & thời gian", "Đại từ sở hữu"],
         everydayEnglish: ["Sorry for interrupting, but...", "Hold on."],
@@ -363,7 +363,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u11", number: 11, semester: 2, icon: "🔬",
-        title: "Science and Technology", titleVi: "Khoa học và công nghệ",
+        title: "Science and technology", titleVi: "Khoa học và công nghệ",
         vocab: ["biometric", "face recognition", "breakout room", "experiment", "invent", "feedback"],
         grammar: ["Câu tường thuật — câu trần thuật (Reported speech: statements)"],
         everydayEnglish: ["Great news for us!", "Congratulations!"],
@@ -373,7 +373,7 @@ const SGK_DATA = {
       },
       {
         id: "g8-u12", number: 12, semester: 2, icon: "🪐",
-        title: "Life on Other Planets", titleVi: "Sự sống trên hành tinh khác",
+        title: "Life on other planets", titleVi: "Sự sống trên hành tinh khác",
         vocab: ["galaxy", "crater", "telescope", "gravity", "alien", "habitable", "rocket"],
         grammar: ["Câu tường thuật — câu hỏi (Reported speech: questions)"],
         everydayEnglish: ["I'm not sure about that.", "I doubt it."],
@@ -391,7 +391,7 @@ const SGK_DATA = {
     units: [
       {
         id: "g9-u1", number: 1, semester: 1, icon: "🏺",
-        title: "Local Community", titleVi: "Cộng đồng địa phương",
+        title: "Local community", titleVi: "Cộng đồng địa phương",
         vocab: ["artisan", "handicraft", "speciality", "suburb", "garbage collector", "pass down"],
         grammar: ["Từ để hỏi + to-V", "Cụm động từ (cut down on, run out of, pass down, get on with)"],
         everydayEnglish: ["Do you mind + V-ing?", "Not at all."],
@@ -401,7 +401,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u2", number: 2, semester: 1, icon: "🚇",
-        title: "City Life", titleVi: "Cuộc sống thành thị",
+        title: "City life", titleVi: "Cuộc sống thành thị",
         vocab: ["concrete jungle", "metro", "rush hour", "itchy eyes", "liveable", "construction site"],
         grammar: ["So sánh kép (The + adj-er..., the + adj-er...)", "Cụm động từ (carry out, come down with, hang out with)"],
         everydayEnglish: ["I can show you how to...", "Thanks, that's so kind of you."],
@@ -411,7 +411,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u3", number: 3, semester: 1, icon: "⚖️",
-        title: "Healthy Living for Teens", titleVi: "Sống khỏe cho tuổi teen",
+        title: "Healthy living for teens", titleVi: "Sống khỏe cho tuổi teen",
         vocab: ["well-balanced", "deadline", "priority", "counsellor", "optimistic", "anxiety"],
         grammar: ["Động từ khuyết thiếu trong câu điều kiện loại 1 (can, may, must, should)"],
         everydayEnglish: ["Sorry?", "I beg your pardon?"],
@@ -421,7 +421,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u4", number: 4, semester: 1, icon: "🏛️",
-        title: "Remembering the Past", titleVi: "Nhớ về quá khứ",
+        title: "Remembering the past", titleVi: "Nhớ về quá khứ",
         vocab: ["heritage", "monument", "barefoot", "communal", "preserve", "deep-rooted"],
         grammar: ["Quá khứ tiếp diễn", "Câu ước (Wish + Quá khứ đơn)"],
         everydayEnglish: ["Thank you very much for...", "You're welcome."],
@@ -431,7 +431,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u5", number: 5, semester: 1, icon: "⛺",
-        title: "Our Experiences", titleVi: "Những trải nghiệm của chúng ta",
+        title: "Our experiences", titleVi: "Những trải nghiệm của chúng ta",
         vocab: ["eco-tour", "snorkelling", "exhilarating", "embarrassing", "memorable", "tribal"],
         grammar: ["Hiện tại hoàn thành (Present perfect)"],
         everydayEnglish: ["I'm really sorry...", "That's okay."],
@@ -441,7 +441,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u6", number: 6, semester: 1, icon: "👨‍👩‍👧‍👦",
-        title: "Vietnamese Lifestyle: Then and Now", titleVi: "Lối sống Việt Nam: Xưa và nay",
+        title: "Vietnamese lifestyle: then and now", titleVi: "Lối sống Việt Nam: xưa và nay",
         vocab: ["extended family", "nuclear family", "democratic", "generation", "privacy", "pursue"],
         grammar: ["Động từ + to-V", "Động từ + V-ing"],
         everydayEnglish: ["I promise I will / won't...", "Great. I appreciate it."],
@@ -451,7 +451,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u7", number: 7, semester: 2, icon: "🌋",
-        title: "Natural Wonders of the World", titleVi: "Kỳ quan thiên nhiên thế giới",
+        title: "Natural wonders of the world", titleVi: "Kỳ quan thiên nhiên thế giới",
         vocab: ["paradise", "biodiversity", "sustainable", "peak", "majestic", "explore"],
         grammar: ["Câu tường thuật — câu hỏi Yes/No (if / whether)"],
         everydayEnglish: ["Can I...?", "No, you can't."],
@@ -491,7 +491,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u11", number: 11, semester: 2, icon: "⌚",
-        title: "Electronic Devices", titleVi: "Thiết bị điện tử",
+        title: "Electronic devices", titleVi: "Thiết bị điện tử",
         vocab: ["smartwatch", "e-reader", "camcorder", "touchscreen", "aluminium", "portable"],
         grammar: ["suggest / advise / recommend + V-ing / that + S + (should) + V"],
         everydayEnglish: ["Do you follow me?", "Got it."],
@@ -501,7 +501,7 @@ const SGK_DATA = {
       },
       {
         id: "g9-u12", number: 12, semester: 2, icon: "🎓",
-        title: "Career Choices", titleVi: "Lựa chọn nghề nghiệp",
+        title: "Career choices", titleVi: "Lựa chọn nghề nghiệp",
         vocab: ["vocational", "bartender", "mechanic", "surgeon", "decisive", "demanding", "rewarding"],
         grammar: ["Mệnh đề trạng ngữ chỉ sự nhượng bộ (although), kết quả (so/such...that), lý do (because/since)"],
         everydayEnglish: ["Hopefully, ...", "I hope so too."],

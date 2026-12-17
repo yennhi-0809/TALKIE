@@ -15,6 +15,10 @@
     window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
   const MAX_RECORDING_SECONDS = 20;
+  const MIN_AUDIO_DURATION_MS = 600;
+  const MIN_AUDIO_BYTES = 1500;
+  const SILENCE_RMS_THRESHOLD = 0.01;
+  const SILENCE_PEAK_THRESHOLD = 0.032;
   const AUDIO_BITRATE_BPS = 24000;
   const SLOW_SPEECH_RATE = 0.89;
   const NORMAL_SPEECH_RATE = 1.0;
@@ -23,7 +27,9 @@
   const MSG_MIC_ERROR =
     "Chưa mở được Micro. Bạn kiểm tra quyền Micro trên trình duyệt (nên mở bằng Chrome hoặc Safari) rồi thử lại nhé.";
   const MSG_MIC_TOO_SHORT =
-    "Talkie chưa nghe kịp tiếng bạn nói. Bạn bấm Micro, nói rõ hơn một chút rồi bấm lại để gửi nhé!";
+    "Đoạn nói hơi ngắn, bạn bấm Micro nói rõ hơn nhé.";
+  const MSG_MIC_SILENT =
+    "Talkie chưa nghe rõ tiếng bạn, thử nói gần Micro hơn nhé.";
 
   // ================= 1. TEXT-TO-SPEECH (TTS) =================
 
@@ -264,6 +270,178 @@
   let recordingSessionId = 0;
   let activeRecorderCallbacks = null;
   let discardNextRecording = false;
+  let activeLevelMonitor = null;
+
+  /**
+   * Theo dõi mức âm lượng đỉnh (peak & RMS) của luồng Micro bằng AudioContext + AnalyserNode.
+   * Bọc hoàn toàn trong try/catch để nếu trình duyệt không hỗ trợ vẫn ghi âm bình thường.
+   */
+  function createAudioLevelMonitor(stream) {
+    const AudioCtxCtor = window.AudioContext || window.webkitAudioContext || null;
+    if (!AudioCtxCtor || !stream) {
+      return {
+        stop: function () {
+          return { supported: false, reliable: false, maxRms: 0, maxPeak: 0 };
+        }
+      };
+    }
+
+    let audioCtx = null;
+    let sourceNode = null;
+    let analyser = null;
+    let pollId = null;
+    let stopped = false;
+    let maxRms = 0;
+    let maxPeak = 0;
+    let runningSamples = 0;
+
+    try {
+      audioCtx = new AudioCtxCtor();
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        audioCtx.resume().catch(function () {});
+      }
+
+      sourceNode = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      sourceNode.connect(analyser);
+
+      const useFloat = typeof analyser.getFloatTimeDomainData === "function";
+      const floatBuf = useFloat ? new Float32Array(analyser.fftSize) : null;
+      const byteBuf = useFloat ? null : new Uint8Array(analyser.fftSize);
+
+      function sampleOnce() {
+        if (stopped || !analyser || !audioCtx) return;
+        try {
+          if (audioCtx.state !== "running") return;
+
+          let sumSq = 0;
+          let peak = 0;
+          if (useFloat && floatBuf) {
+            analyser.getFloatTimeDomainData(floatBuf);
+            for (let i = 0; i < floatBuf.length; i++) {
+              const v = floatBuf[i];
+              const abs = Math.abs(v);
+              if (abs > peak) peak = abs;
+              sumSq += v * v;
+            }
+            const rms = Math.sqrt(sumSq / floatBuf.length);
+            if (rms > maxRms) maxRms = rms;
+            if (peak > maxPeak) maxPeak = peak;
+          } else if (byteBuf) {
+            analyser.getByteTimeDomainData(byteBuf);
+            for (let i = 0; i < byteBuf.length; i++) {
+              const v = (byteBuf[i] - 128) / 128;
+              const abs = Math.abs(v);
+              if (abs > peak) peak = abs;
+              sumSq += v * v;
+            }
+            const rms = Math.sqrt(sumSq / byteBuf.length);
+            if (rms > maxRms) maxRms = rms;
+            if (peak > maxPeak) maxPeak = peak;
+          }
+          runningSamples += 1;
+        } catch (sampleErr) {
+          // Bỏ qua lỗi đọc mẫu đơn lẻ
+        }
+      }
+
+      pollId = setInterval(sampleOnce, 60);
+    } catch (initErr) {
+      console.warn(
+        "[Talkie Micro] Trình duyệt không hỗ trợ phân tích âm lượng, tiếp tục ghi âm bình thường:",
+        initErr
+      );
+      if (audioCtx && typeof audioCtx.close === "function") {
+        try {
+          audioCtx.close().catch(function () {});
+        } catch (e) {}
+      }
+      return {
+        stop: function () {
+          return { supported: false, reliable: false, maxRms: 0, maxPeak: 0 };
+        }
+      };
+    }
+
+    return {
+      stop: function () {
+        if (stopped) {
+          return {
+            supported: true,
+            reliable: runningSamples >= 2,
+            maxRms: maxRms,
+            maxPeak: maxPeak
+          };
+        }
+        stopped = true;
+        if (pollId) {
+          clearInterval(pollId);
+          pollId = null;
+        }
+        try {
+          if (sourceNode) sourceNode.disconnect();
+        } catch (e) {}
+        try {
+          if (analyser) analyser.disconnect();
+        } catch (e) {}
+        try {
+          if (audioCtx && audioCtx.state !== "closed" && typeof audioCtx.close === "function") {
+            audioCtx.close().catch(function () {});
+          }
+        } catch (e) {}
+        sourceNode = null;
+        analyser = null;
+        audioCtx = null;
+        return {
+          supported: true,
+          reliable: runningSamples >= 2,
+          maxRms: maxRms,
+          maxPeak: maxPeak
+        };
+      }
+    };
+  }
+
+  /**
+   * Kiểm tra Audio Gate ở trình duyệt trước khi gửi file ghi âm sang máy chủ.
+   * Trả về { ok: true } hoặc { ok: false, reason, message }.
+   */
+  function validateRecordedAudio({ durationMs, blobSize, levelStats }) {
+    if (Number(durationMs) < MIN_AUDIO_DURATION_MS || Number(blobSize) < MIN_AUDIO_BYTES) {
+      return {
+        ok: false,
+        reason: "too_short",
+        message: MSG_MIC_TOO_SHORT
+      };
+    }
+
+    if (
+      levelStats &&
+      levelStats.reliable &&
+      levelStats.maxRms < SILENCE_RMS_THRESHOLD &&
+      levelStats.maxPeak < SILENCE_PEAK_THRESHOLD
+    ) {
+      return {
+        ok: false,
+        reason: "silent",
+        message: MSG_MIC_SILENT
+      };
+    }
+
+    return { ok: true };
+  }
+
+  function cleanupActiveLevelMonitor() {
+    if (!activeLevelMonitor) return null;
+    const mon = activeLevelMonitor;
+    activeLevelMonitor = null;
+    try {
+      return mon.stop();
+    } catch (e) {
+      return null;
+    }
+  }
 
   function isMediaRecorderSupported() {
     return Boolean(
@@ -367,6 +545,7 @@
     clearRecordingTimer();
 
     if (!mediaRecorder) {
+      cleanupActiveLevelMonitor();
       releaseMediaStream();
       return;
     }
@@ -390,6 +569,7 @@
       } catch (e) {
         // Bỏ qua
       }
+      cleanupActiveLevelMonitor();
       releaseMediaStream();
       if (cbs && typeof cbs.onStateChange === "function") {
         cbs.onStateChange(false, "recorder");
@@ -408,9 +588,15 @@
   }
 
   async function startMediaRecording({ onAudioReady, onStateChange, onTick, onError }) {
-    // Ngắt giọng đọc Bot ngay lập tức khi học sinh bắt đầu nói
+    // Ngắt giọng đọc Bot ngay lập tức khi học sinh bắt đầu nói để tránh tiếng dội ngược vào Micro
+    if (synth) {
+      try {
+        synth.cancel();
+      } catch (e) {}
+    }
     stopSpeaking();
     stopFallbackListening({ discardPending: true });
+    cleanupActiveLevelMonitor();
 
     const sessionId = ++recordingSessionId;
     discardNextRecording = false;
@@ -480,6 +666,7 @@
 
     mediaRecorder = rec;
     recordingStartMs = Date.now();
+    activeLevelMonitor = createAudioLevelMonitor(stream);
 
     rec.ondataavailable = function (event) {
       if (sessionId !== recordingSessionId) return;
@@ -492,6 +679,7 @@
       if (sessionId !== recordingSessionId) return;
       console.error("[Talkie Micro] Lỗi trong lúc ghi âm:", event && event.error);
       clearRecordingTimer();
+      cleanupActiveLevelMonitor();
       releaseMediaStream();
       mediaRecorder = null;
       activeRecorderCallbacks = null;
@@ -505,11 +693,13 @@
 
     rec.onstop = async function () {
       clearRecordingTimer();
+      const levelStats = cleanupActiveLevelMonitor();
       releaseMediaStream();
 
       const wasDiscarded = discardNextRecording || sessionId !== recordingSessionId;
       const chunksCopy = recordedChunks.slice();
-      const elapsedSec = Math.max(1, Math.round((Date.now() - recordingStartMs) / 1000));
+      const durationMs = Math.max(0, Date.now() - recordingStartMs);
+      const elapsedSec = Math.max(1, Math.round(durationMs / 1000));
       const actualMime = rec.mimeType || preferredMime || "audio/webm";
 
       if (sessionId === recordingSessionId) {
@@ -527,9 +717,20 @@
       const cleanMime = cleanAudioMimeType(actualMime);
       const blob = new Blob(chunksCopy, { type: cleanMime });
 
-      if (blob.size < 250) {
+      const gate = validateRecordedAudio({
+        durationMs: durationMs,
+        blobSize: blob.size,
+        levelStats: levelStats
+      });
+      if (!gate.ok) {
+        console.log("[Talkie Audio Gate] Chặn gửi ghi âm:", {
+          reason: gate.reason,
+          durationMs: durationMs,
+          blobSize: blob.size,
+          levelStats: levelStats
+        });
         if (typeof onError === "function") {
-          onError(MSG_MIC_TOO_SHORT);
+          onError(gate.message);
         }
         return;
       }
@@ -556,6 +757,7 @@
     } catch (startErr) {
       console.error("[Talkie Micro] Không thể bắt đầu ghi âm:", startErr);
       clearRecordingTimer();
+      cleanupActiveLevelMonitor();
       releaseMediaStream();
       mediaRecorder = null;
       activeRecorderCallbacks = null;
@@ -774,6 +976,8 @@
   window.ReflexSpeech = {
     VOICE_SENDING_LABEL: "Sending...",
     MAX_RECORDING_SECONDS,
+    MIN_AUDIO_DURATION_MS,
+    MIN_AUDIO_BYTES,
     SLOW_SPEECH_RATE,
     NORMAL_SPEECH_RATE,
     isSynthesisSupported,
@@ -785,6 +989,8 @@
     isWebSpeechSupported,
     isRecognitionSupported,
     cleanAudioMimeType,
+    createAudioLevelMonitor,
+    validateRecordedAudio,
     toggleListening: toggleVoiceInput,
     stopListening: stopAllInput,
     getIsListening: function () {
